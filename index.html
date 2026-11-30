@@ -97,12 +97,18 @@ select,input,textarea{max-width:100%}
 #preview-shot{max-width:100%;max-height:320px;border-radius:12px;display:block;margin:8px 0}
 #preview-shot[hidden]{display:none}
 ol li{margin:8px 0;line-height:1.5}
+header{column-gap:6px}header h1{order:1;font-size:19px}#menu{order:0}#topani{order:2}#topsign{order:3}#break{order:4;flex-basis:100%;height:0;margin-top:-8px}
+header #search{order:5;min-width:0}#random{order:6}#aura{order:7}
+#topani,#topsign{padding:8px 10px;font-size:14px}
+@media(max-width:359px){header h1{font-size:16px}header h1 .ic{display:none}#topani,#topsign{padding:7px 8px;font-size:13px}}
+@media(min-width:900px){#break{display:none}header #search{order:2}#random{order:3}#aura{order:4}#topani{order:5}#topsign{order:6}}
 </style>
 </head>
 <body>
 <header>
   <button id="menu" aria-label="Menu"></button><h1></h1><button id="random" aria-label="Random anime"></button><b id="aura"></b>
   <input id="search" type="search" placeholder="Search anime" aria-label="Search anime">
+  <button id="topani" data-page="importer">AniList</button><button id="topsign" class="main" data-page="account">Sign up</button><span id="break"></span>
 </header>
 <nav id="nav"></nav>
 <main id="app"></main>
@@ -112,6 +118,9 @@ const API = "https://api.jikan.moe/v4";
 const DISCORD = "https://discord.gg/QECXjeUQS";
 // Paste your report relay address between the quotes to send reports straight to your staff channel.
 const REPORT_URL = "";
+// Sign-in and shared adding: paste your Supabase Project URL and PUBLISHABLE key. Never paste a secret or service_role key.
+const SUPABASE_URL = "";
+const SUPABASE_KEY = "";
 const PATHS = {
   logo:"M4 20V4l5 4h6l5-4v16zM9 13h.01M15 13h.01M10 16l2 1 2-1",menu:"M4 6h16M4 12h16M4 18h16",shuffle:"M4 6h3l10 12h3M4 18h3l3-4M14 10l3-4h3M18 3l3 3-3 3M18 15l3 3-3 3",
   home:"M3 11l9-8 9 8M5 10v10h14V10",chat:"M4 4h16v12H9l-5 4z",bolt:"M13 2L4 14h7l-1 8 10-13h-7z",grid:"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",cal:"M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",
@@ -125,7 +134,7 @@ const PATHS = {
 };
 const icon = (n, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[n]}"/></svg>`;
 const MENU = [["",[["home","Home","home"],["community","Community","chat"],["chat","Live Chat","bolt"],["all","All Anime","grid"],["videos","Watch Videos","play"],["addvideo","Add anime","plus"],["schedule","Schedule","cal"],["list","Your List","list"]]],
-  ["You",[["zone","My Zone","user"],["continue","Continue watching","play"],["favorites","Favorites","heart"],["importer","Import AniList / MAL","down"]]],
+  ["You",[["account","Sign in","user"],["zone","My Zone","user"],["continue","Continue watching","play"],["favorites","Favorites","heart"],["importer","Import AniList / MAL","down"]]],
   ["Explore",[["trending","Trending","trend"],["popular","Popular","star"],["season","This season","flame"],["movies","Movies","film"],["tv","TV series","tv"],["upcoming","Upcoming","clock"],["completed","Completed","check"],["az","A–Z list","list"]]],
   ["More",[["ranks","Leaderboard","trophy"],["ladder","Ranks","shield"],["store","Aura Store","bag"],["help","How to use","help"],["report","Report a problem","flag"]]]];
 const BROWSE = {trending:["Trending","/top/anime?filter=airing"],popular:["Popular","/top/anime?filter=bypopularity"],season:["This season","/seasons/now"],movies:["Movies","/top/anime?type=movie"],tv:["TV series","/top/anime?type=tv"],completed:["Completed","/anime?status=complete&order_by=popularity&sort=asc"]};
@@ -294,10 +303,10 @@ const ytId = link => {
     return /^[\w-]{11}$/.test(id || "") ? id : "";
   } catch(e) { return ""; }
 };
-const cleanVideos = list => (Array.isArray(list) ? list : []).filter(v => v && typeof v.title === "string" && v.title.trim() && /^[\w-]{11}$/.test(v.yt))
-  .map(v => ({title:v.title.trim().slice(0,100), ep:Math.max(1, Math.floor(v.ep) || 1), yt:v.yt, poster:String(v.poster || "").startsWith("https://") ? v.poster : ""}));
+const cleanVideos = list => (Array.isArray(list) ? list : []).filter(v => v && typeof v.title === "string" && v.title.trim() && (!v.yt || /^[\w-]{11}$/.test(v.yt)))
+  .map(v => ({title:v.title.trim().slice(0,100), ep:Math.max(1, Math.floor(v.ep) || 1), yt:v.yt || "", poster:String(v.poster || "").startsWith("https://") ? v.poster : "", ...(v.id && {id:Number(v.id), user_id:String(v.user_id)})}));
 const vkey = v => v.title.toLowerCase() + "|" + v.ep;
-async function published() {
+async function fromFile() {
   try {
     const res = await fetch("anime.json?t=" + Date.now(), {cache:"no-store"});
     if (res.status === 404) return {list:[], state:"missing"};
@@ -306,66 +315,179 @@ async function published() {
     return {list:cleanVideos(data), state:"ok"};
   } catch(e) { return {list:[], state:"error"}; }
 }
-const poster = v => v.poster || `https://i.ytimg.com/vi/${v.yt}/hqdefault.jpg`;
+const poster = v => v.poster || (v.yt ? `https://i.ytimg.com/vi/${v.yt}/hqdefault.jpg` : NOIMG);
+
+// Accounts and shared database (Supabase)
+const online = Boolean(SUPABASE_URL && SUPABASE_KEY);
+const BASE = SUPABASE_URL.replace(/\/+$/, "");
+const PROVIDERS = [["google","Google"],["discord","Discord"],["github","GitHub"]];
+const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch(e) { return null; } };
+let session = store("animeow-session") || null, authNote = "";
+const topSign = () => document.getElementById("topsign").textContent = session ? "Account" : "Sign up";
+const setSession = x => { session = x; store("animeow-session", x); topSign(); };
+async function api(path, opts = {}) {
+  if (session && session.expires < Date.now() + 60000) await refresh();
+  const res = await fetch(BASE + path, {...opts, headers:{apikey:SUPABASE_KEY, "Content-Type":"application/json", ...(session && {Authorization:"Bearer " + session.access}), ...opts.headers}});
+  const text = await res.text(); let data = null; try { data = JSON.parse(text); } catch(e) {}
+  if (!res.ok) throw Object.assign(Error(data?.message || data?.msg || res.status), {status:res.status});
+  return data;
+}
+let refreshing;
+function refresh() {
+  return refreshing ||= (async () => {
+    try {
+      const res = await fetch(BASE + "/auth/v1/token?grant_type=refresh_token", {method:"POST", headers:{apikey:SUPABASE_KEY, "Content-Type":"application/json"}, body:JSON.stringify({refresh_token:session.refresh})});
+      if (res.status >= 400 && res.status < 500) return setSession(null);
+      const d = await res.json(); if (res.ok) setSession({...session, access:d.access_token, refresh:d.refresh_token, expires:Date.now() + d.expires_in * 1000});
+    } catch(e) {}
+  })().finally(() => refreshing = null);
+}
+async function finishSignIn() {
+  if (!online) return false;
+  const p = new URLSearchParams(location.hash.slice(1));
+  if (!p.get("access_token") && !p.get("error")) return false;
+  history.replaceState(null, "", location.pathname + location.search);
+  // only accept a sign-in that was started from this browser in the last 15 minutes
+  const started = store("animeow-pending"); store("animeow-pending", null);
+  if (!started || Date.now() - started > 900000) return false;
+  if (p.get("error")) { authNote = "Sign-in didn't finish. Please try again."; return true; }
+  setSession({access:p.get("access_token"), refresh:p.get("refresh_token"), expires:Date.now() + Number(p.get("expires_in") || 3600) * 1000});
+  try {
+    const user = await api("/auth/v1/user");
+    session.id = user.id; session.name = String(user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.user_name || "Member").slice(0,20);
+    setSession(session);
+    if (me().name === "Guest" && !Object.values(S.users).some(u => u.name.toLowerCase() === session.name.toLowerCase())) { me().name = session.name; save(); }
+  } catch(e) { setSession(null); authNote = "Sign-in didn't finish. Please try again."; }
+  return true;
+}
+async function published() {
+  const file = await fromFile();
+  if (!online) return file;
+  try {
+    const rows = await api("/rest/v1/videos?select=id,user_id,title,ep,yt,poster&order=id.desc&limit=1000");
+    return {list:[...file.list, ...cleanVideos(rows).reverse()], state:"ok"};
+  } catch(e) { return {list:file.list, state:"error"}; }
+}
+const merged = list => { const all = new Map(); list.forEach(v => { const old = all.get(vkey(v)); if (!old || v.yt || !old.yt) all.set(vkey(v), v); }); return [...all.values()]; };
 
 const render = {
+  async account() {
+    const mine = ++view;
+    if (!online) return app.innerHTML = `<h2>Sign in</h2><div class="box">Sign-in isn't switched on yet. The website owner needs to connect a database first.</div>`;
+    if (session) {
+      app.innerHTML = `<h2>Your account</h2><div class="box">Signed in as <b>${esc(session.name || "Member")}</b><p class="mute">Shared anime is saved online. Your list, chat and aura are still saved only in this browser.</p><button class="main" data-page="addvideo">Add anime</button> <button id="out">Sign out</button></div>`;
+      $("#out").onclick = async () => { try { await api("/auth/v1/logout?scope=local", {method:"POST"}); } catch(e) {} setSession(null); render.account(); };
+      return;
+    }
+    app.innerHTML = "<h2>Sign in</h2><p>Loading…</p>";
+    let on;
+    try { on = (await api("/auth/v1/settings")).external; } catch(e) {}
+    if (mine !== view) return;
+    const list = PROVIDERS.filter(([k]) => on?.[k]);
+    app.innerHTML = `<h2>Sign up or sign in</h2><div class="box">${authNote ? `<p>${authNote}</p>` : ""}${list.map(([k,n]) => `<button class="main" data-login="${k}" style="display:block;width:100%;margin:8px 0">Continue with ${n}</button>`).join("") || "<p>No sign-in methods are available right now. Please try again later.</p>"}<p class="mute">Your first sign-in creates your account.</p></div>`;
+    app.querySelectorAll("[data-login]").forEach(b => b.onclick = () => {
+      store("animeow-pending", Date.now());
+      location.href = BASE + "/auth/v1/authorize?provider=" + b.dataset.login + "&redirect_to=" + encodeURIComponent(location.origin + location.pathname);
+    });
+  },
   async videos(open = "") {
     stopWatch(); const mine = ++view;
     app.innerHTML = "<h2>Watch Videos</h2><p>Loading…</p>";
     const pub = await published(); if (mine !== view) return;
     const have = new Set(pub.list.map(v => vkey(v) + v.yt));
     const drafts = cleanVideos(S.drafts).filter(v => !have.has(vkey(v) + v.yt));
-    const all = new Map(pub.list.map(v => [vkey(v), v])); drafts.forEach(v => all.set(vkey(v), {...v, draft:true}));
-    const list = [...all.values()].sort((a,b) => a.title.localeCompare(b.title) || a.ep - b.ep);
+    const list = merged([...pub.list, ...drafts.map(v => ({...v, draft:true}))]).sort((a,b) => a.title.localeCompare(b.title) || a.ep - b.ep);
     const names = [...new Set(list.map(v => v.title))];
-    const problem = pub.state === "error" ? "<p>Couldn't load the published videos. Please try again.</p>" : "";
+    const problem = pub.state === "error" ? "<p>Couldn't load all the published entries. Please try again.</p>" : "";
+    const admin = session ? await api("/rest/v1/admins?select=user_id").then(r => r.length > 0).catch(() => false) : false; if (mine !== view) return;
     if (!open) {
-      app.innerHTML = `<h2>Watch Videos</h2>${problem}<button class="main" data-page="addvideo">Add anime</button><div class="grid" style="margin-top:12px">${names.map((n,i) => {
+      app.innerHTML = `<h2>Watch Videos</h2><p class="mute">Added by members and the staff.</p>${problem}<button class="main" data-page="addvideo">Add anime</button><div class="grid" style="margin-top:12px">${names.map((n,i) => {
         const eps = list.filter(v => v.title === n);
-        return `<button class="card" data-show="${i}"><img loading="lazy" src="${esc(poster(eps[0]))}" alt=""><div>${esc(n)}<br><span class="mute">${eps.length} video${eps.length > 1 ? "s" : ""}${eps.some(v => v.draft) ? " · draft" : ""}</span></div></button>`;
-      }).join("") || "<p>No videos yet.</p>"}</div>`;
+        return `<button class="card" data-show="${i}"><img loading="lazy" src="${esc(poster(eps[0]))}" alt=""><div>${esc(n)}<br><span class="mute">${eps.some(v => v.yt) ? eps.filter(v => v.yt).length + " video(s)" : "No video yet"}${eps.some(v => v.draft) ? " · draft" : ""}</span></div></button>`;
+      }).join("") || "<p>Nothing added yet.</p>"}</div>`;
       app.querySelectorAll("[data-show]").forEach(b => b.onclick = () => render.videos(names[b.dataset.show]));
       return;
     }
     const eps = list.filter(v => v.title === open);
-    app.innerHTML = `<button data-page="videos">Back</button><h2>${esc(open)}</h2><div id="player"></div><div class="row">${eps.map((v,i) => `<button data-ep="${i}">Episode ${v.ep}${v.draft ? " (draft)" : ""}</button>`).join("")}</div>
-    <div class="box"><button class="main" id="timer">Start watch timer</button> <span id="clock" class="mute">1 minute = 1 aura. Keep this page open and visible.</span></div>`;
+    if (!eps.length) return app.innerHTML = '<p>Not found.</p><button data-page="videos">Back</button>';
+    const mineRows = pub.list.filter(v => v.title === open && v.id && session && (admin || v.user_id === session.id));
+    const first = eps.findIndex(v => v.yt);
+    app.innerHTML = `<button data-page="videos">Back</button><h2>${esc(open)}</h2><div id="player">${first < 0 ? `<img src="${esc(poster(eps[0]))}" alt="" width="180"><p>No video has been added yet.</p>` : ""}</div><div class="row">${eps.map((v,i) => v.yt ? `<button data-ep="${i}">Episode ${v.ep}${v.draft ? " (draft)" : ""}</button>` : "").join("")}</div>
+    ${first < 0 ? "" : `<div class="box"><button class="main" id="timer">Start watch timer</button> <span id="clock" class="mute">1 minute = 1 aura. Keep this page open and visible.</span></div>`}
+    ${mineRows.map(v => `<div class="box rank"><span>Episode ${v.ep}${v.yt ? "" : " (no video)"}</span><button data-del="${v.id}">Delete</button></div>`).join("")}`;
     const play = i => {
       $("#player").innerHTML = `<iframe src="https://www.youtube.com/embed/${eps[i].yt}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Episode ${eps[i].ep}"></iframe>`;
       app.querySelectorAll("[data-ep]").forEach(b => b.classList.toggle("on", Number(b.dataset.ep) === i));
     };
     app.querySelectorAll("[data-ep]").forEach(b => b.onclick = () => play(Number(b.dataset.ep)));
-    if (eps.length) { play(0); bindTimer(); } else app.innerHTML = '<p>Video not found.</p><button data-page="videos">Back</button>';
+    app.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+      if (!confirm("Delete this for everyone?")) return;
+      try {
+        const gone = await api("/rest/v1/videos?id=eq." + Number(b.dataset.del), {method:"DELETE", headers:{Prefer:"return=representation"}});
+        if (!gone?.length) throw Error();
+        render.videos();
+      } catch(e) { alert("Couldn't delete it. Please try again."); }
+    });
+    if (first >= 0) { play(first); bindTimer(); }
   },
   async addvideo() {
     const mine = ++view;
     app.innerHTML = "<h2>Add anime</h2><p>Loading…</p>";
-    const pub = await published(); if (mine !== view) return;
+    const pub = online ? {list:[], state:"ok"} : await published(); if (mine !== view) return;
     const have = new Set(pub.list.map(v => vkey(v) + v.yt));
-    if (pub.state === "ok") { S.drafts = cleanVideos(S.drafts).filter(v => !have.has(vkey(v) + v.yt)); save(); }
+    if (!online && pub.state === "ok") { S.drafts = cleanVideos(S.drafts).filter(v => !have.has(vkey(v) + v.yt)); save(); }
     const drafts = cleanVideos(S.drafts);
-    app.innerHTML = `<h2>Add anime</h2><p class="mute">Only add videos from an official YouTube channel or anime you made yourself.</p>
+    app.innerHTML = `<h2>Add anime</h2><p class="mute">Anyone can add an anime. The video is optional: use only an official YouTube upload or your own work.</p>
+    ${online && !session ? '<div class="box">Sign in to add anime for everyone.<br><button class="main" data-page="account">Sign in</button></div>' : ""}
+    <div class="box"><b>Find it on AniList</b><form id="alform" class="row"><input id="alq" type="search" placeholder="Search AniList" maxlength="80"><button>Search</button></form><div id="alout"></div><button class="tag" data-page="importer">Import your whole AniList or MyAnimeList</button></div>
     <form class="box" id="vform"><input id="vtitle" maxlength="100" placeholder="Anime name" required>
     <label>Episode number<input id="vep" type="number" min="1" max="9999" value="1" required></label>
-    <input id="vlink" type="url" placeholder="YouTube video link" required>
+    <input id="vlink" type="url" placeholder="YouTube video link (optional)">
     <input id="vposter" type="url" placeholder="Poster picture link (optional, https://)">
-    <label class="row"><input id="vok" type="checkbox" required style="width:auto"> This is an official upload or my own work</label>
-    <button class="main">Save draft</button><p id="msg" role="status"></p></form>
-    <h3>Drafts (only you can see these)</h3>${drafts.map((v,i) => `<div class="box rank"><span>${esc(v.title)} · Episode ${v.ep}</span><button data-drop="${i}">Delete</button></div>`).join("") || "<p class='mute'>No drafts.</p>"}
+    <label class="row"><input id="vok" type="checkbox" style="width:auto"> The video is an official upload or my own work</label>
+    <button class="main" id="vsave" ${online && !session ? "disabled" : ""}>${online ? "Add for everyone" : "Save draft"}</button><p id="msg" role="status"></p></form>
+    <div ${online ? "hidden" : ""}><h3>Drafts (only you can see these)</h3>${drafts.map((v,i) => `<div class="box rank"><span>${esc(v.title)} · Episode ${v.ep}</span><button data-drop="${i}">Delete</button></div>`).join("") || "<p class='mute'>No drafts.</p>"}
     <div class="box"><h3>Publish for everyone</h3><p class="mute">Only the website owner can do this, using the GitHub account.</p>
     <ol><li>Tap Copy.</li><li>Open the GitHub file, delete anything in it, and paste.</li><li>Tap Commit changes, then wait a few minutes.</li></ol>
     <button class="main" id="copy" ${!drafts.length || pub.state === "error" ? "disabled" : ""}>Copy</button>
     <a class="tag" target="_blank" rel="noopener" href="https://github.com/Animeowmod/Animeow/${pub.state === "missing" ? "new/main?filename=anime.json" : "edit/main/anime.json"}">Open GitHub file</a>
     <textarea id="json" rows="6" readonly hidden></textarea>
-    ${pub.state === "error" ? "<p>Publishing is paused because the current video list couldn't be read. Check anime.json or try again. This also happens if you open the file from your phone instead of the website.</p>" : ""}</div>`;
-    $("#vform").onsubmit = e => {
+    ${pub.state === "error" ? "<p>Publishing is paused because the current video list couldn't be read. Check anime.json or try again. This also happens if you open the file from your phone instead of the website.</p>" : ""}</div></div>`;
+    $("#alform").onsubmit = async e => {
       e.preventDefault();
-      const title = $("#vtitle").value.trim(), yt = ytId($("#vlink").value), pic = $("#vposter").value.trim();
-      if (!title) return $("#msg").textContent = "Enter the anime name.";
-      if (!yt) return $("#msg").textContent = "Paste a link to one YouTube video.";
-      if (pic && !pic.startsWith("https://")) return $("#msg").textContent = "Poster link must start with https://";
+      const q = $("#alq").value.trim(), out = $("#alout"); if (!q) return;
+      out.textContent = "Searching…";
+      try {
+        const res = await fetch("https://graphql.anilist.co", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({variables:{q}, query:"query($q:String){Page(perPage:8){media(search:$q,type:ANIME,isAdult:false){title{romaji english} coverImage{large}}}}"})});
+        if (!res.ok) throw Error();
+        const found = (await res.json()).data.Page.media;
+        out.innerHTML = found.map((m,i) => `<button type="button" class="box rank" data-pick="${i}" style="width:100%;white-space:normal"><img src="${esc(m.coverImage.large)}" alt="" width="40"><span style="flex:1;text-align:left">${esc(m.title.english || m.title.romaji)}</span><span>Use</span></button>`).join("") || "Nothing found.";
+        out.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => {
+          const m = found[b.dataset.pick];
+          $("#vtitle").value = (m.title.english || m.title.romaji).slice(0,100); $("#vposter").value = m.coverImage.large;
+          out.textContent = "Filled in below."; $("#vtitle").scrollIntoView({block:"center"});
+        });
+      } catch(err) { out.textContent = "AniList search didn't work. Try again, or type the name below."; }
+    };
+    $("#vform").onsubmit = async e => {
+      e.preventDefault();
+      const say = t => { const m = $("#msg"); if (m) m.textContent = t; };
+      const title = $("#vtitle").value.trim(), link = $("#vlink").value.trim(), yt = ytId(link), pic = $("#vposter").value.trim();
+      if (!title) return say("Enter the anime name.");
+      if (link && !yt) return say("Paste a link to one YouTube video, or leave it empty.");
+      if (yt && !$("#vok").checked) return say("Confirm the video is an official upload or your own work.");
+      if (pic && !pic.startsWith("https://")) return say("Poster link must start with https://");
       const [v] = cleanVideos([{title, ep:$("#vep").value, yt, poster:pic}]);
-      S.drafts = [...cleanVideos(S.drafts).filter(x => vkey(x) !== vkey(v)), v]; save(); render.addvideo();
+      if (!online) { S.drafts = [...cleanVideos(S.drafts).filter(x => vkey(x) !== vkey(v)), v]; save(); return render.addvideo(); }
+      if (!session) return say("Sign in first.");
+      $("#vsave").disabled = true; say("Adding…");
+      try {
+        await api("/rest/v1/videos", {method:"POST", headers:{Prefer:"return=minimal"}, body:JSON.stringify(v)});
+        $("#vform")?.reset(); say("Added. Everyone can see it in Watch Videos.");
+      } catch(err) {
+        say(err.status === 409 ? "That one is already added." : /limit/i.test(err.message) ? "Hourly limit reached. Try again later." : err.status === 401 ? "Please sign in again." : "Couldn't add it. Please try again.");
+      }
+      const b = $("#vsave"); if (b) b.disabled = false;
     };
     app.querySelectorAll("[data-drop]").forEach(b => b.onclick = () => { drafts.splice(Number(b.dataset.drop), 1); S.drafts = drafts; save(); render.addvideo(); });
     $("#copy").onclick = async () => {
@@ -415,7 +537,7 @@ const render = {
     app.innerHTML = `<h2>How to use Animeow</h2>
     ${part("Add anime to your list", ["Search an anime or browse All Anime.", "Tap the + button in the corner of its picture. It is saved as Plan to watch.", "Tap the tick to change the status or remove it."])}
     ${part("Bring your AniList or MyAnimeList", ["Open the menu and choose Import AniList / MAL.", "For AniList, type your username. For MyAnimeList, upload your export file.", "Open Your List."])}
-    ${part("Add anime videos", ["Open Add anime and enter the name, episode and YouTube link.", "Save it as a draft and check it in Watch Videos.", "The owner publishes it with the Copy button and GitHub."])}
+    ${part("Add anime", ["Open Add anime and search AniList, or type the name.", "A YouTube link is optional.", online ? "Sign in, then tap Add for everyone." : "Save a draft. The owner publishes it with the Copy button and GitHub."])}
     ${part("Earn and spend aura", ["Anime comment: 10. Community comment: 15. Community post: 50.", "Watch timer: 1 aura per minute. Daily bonus: 20.", "Spend aura in the Aura Store on decorations and titles."])}
     ${part("Report a problem", ["Take a screenshot on your phone, usually Power and Volume down together.", "Open Report a problem, choose a reason and attach the screenshot.", "Send it to the staff."])}
     <p class="mute">Your list, posts, chat and aura are saved only in this browser.</p>`;
@@ -787,7 +909,8 @@ document.addEventListener("click", e => {
   else if (b.dataset.day) render.schedule(b.dataset.day);
   else { go("community"); render.community(b.dataset.tag); }
 });
-save(); go("home");
+save(); topSign();
+finishSignIn().then(returned => go(returned ? "account" : "home"));
 </script>
 </body>
 </html>
