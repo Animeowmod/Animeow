@@ -102,6 +102,12 @@ header #search{order:5;min-width:0}#random{order:6}#aura{order:7}
 #topani,#topsign{padding:8px 10px;font-size:14px}
 @media(max-width:359px){header h1{font-size:16px}header h1 .ic{display:none}#topani,#topsign{padding:7px 8px;font-size:13px}}
 @media(min-width:900px){#break{display:none}header #search{order:2}#random{order:3}#aura{order:4}#topani{order:5}#topsign{order:6}}
+.tag{white-space:normal;text-align:left}
+.eps{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+.eps button{padding:10px 0;border-top:3px solid transparent}
+.eps .seen{background:#4a2a4a}.eps .has{border-top-color:#4ade80}.eps .on{background:var(--pink)}
+.watch{background:var(--pink);color:#1a0b14;font-weight:600;padding:10px 14px;border-radius:10px;text-decoration:none}
+.orderrow{width:100%;text-align:left;white-space:normal;justify-content:flex-start;background:#2a2340}.orderrow.here{border:2px solid var(--pink)}
 </style>
 </head>
 <body>
@@ -114,7 +120,7 @@ header #search{order:5;min-width:0}#random{order:6}#aura{order:7}
 <main id="app"></main>
 
 <script>
-const API = "https://api.jikan.moe/v4";
+const API = "https://graphql.anilist.co";
 const DISCORD = "https://discord.gg/QECXjeUQS";
 // Paste your report relay address between the quotes to send reports straight to your staff channel.
 const REPORT_URL = "";
@@ -135,10 +141,10 @@ const PATHS = {
 const icon = (n, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[n]}"/></svg>`;
 const MENU = [["",[["home","Home","home"],["community","Community","chat"],["chat","Live Chat","bolt"],["all","All Anime","grid"],["videos","Watch Videos","play"],["addvideo","Add anime","plus"],["schedule","Schedule","cal"],["list","Your List","list"]]],
   ["You",[["account","Sign in","user"],["zone","My Zone","user"],["continue","Continue watching","play"],["favorites","Favorites","heart"],["importer","Import AniList / MAL","down"]]],
-  ["Explore",[["trending","Trending","trend"],["popular","Popular","star"],["season","This season","flame"],["movies","Movies","film"],["tv","TV series","tv"],["upcoming","Upcoming","clock"],["completed","Completed","check"],["az","A–Z list","list"]]],
+  ["Explore",[["trending","Trending","trend"],["popular","Popular","star"],["season","This season","flame"],["movies","Movies","film"],["tv","TV series","tv"],["upcoming","Upcoming","clock"],["completed","Completed","check"]]],
   ["More",[["ranks","Leaderboard","trophy"],["ladder","Ranks","shield"],["store","Aura Store","bag"],["help","How to use","help"],["report","Report a problem","flag"]]]];
 const BROWSE = {trending:["Trending","/top/anime?filter=airing"],popular:["Popular","/top/anime?filter=bypopularity"],season:["This season","/seasons/now"],movies:["Movies","/top/anime?type=movie"],tv:["TV series","/top/anime?type=tv"],completed:["Completed","/anime?status=complete&order_by=popularity&sort=asc"]};
-const GENRES = [["All",""],["Action",1],["Adventure",2],["Comedy",4],["Drama",8],["Fantasy",10],["Romance",22],["Sci-Fi",24],["Slice of Life",36],["Sports",30]];
+const GENRES = [["All",""],...["Action","Adventure","Comedy","Drama","Fantasy","Romance","Sci-Fi","Slice of Life","Sports"].map(g => [g,g])];
 const CHANNELS = {general:["General","Anything anime."],spoilers:["Spoilers","Spoilers allowed. Enter at your own risk."],recommend:["Recommendations","Ask for and share what to watch."],help:["Help","Questions about Animeow."]};
 const STATUSES = ["Watching","Completed","Plan to watch","On hold","Dropped"];
 const DAYS = ["sunday","monday","tuesday","wednesday","thursday","friday","saturday"];
@@ -203,16 +209,66 @@ const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const rich = t => esc(t).replace(/(^|\s)([#@][\p{L}\p{N}_]+)/gu, '$1<button class="tag" data-tag="$2">$2</button>');
 const $ = s => app.querySelector(s);
 
-// API with cache and gentle rate limiting
-const cache = {};
-let queue = Promise.resolve();
-function get(path) {
-  if (!cache[path]) {
-    const job = queue.then(() => fetch(API + path)).then(r => { if (!r.ok) throw Error(r.status); return r.json(); });
-    queue = job.catch(() => {}).then(() => new Promise(r => setTimeout(r, 1000)));
-    cache[path] = job.catch(e => { delete cache[path]; throw e; });
+// Anime data comes from AniList. It limits requests, so we cache and space them out.
+const FIELDS = "id idMal title{romaji english} coverImage{large extraLarge} bannerImage averageScore format status episodes genres";
+const STATE = {FINISHED:"Finished",RELEASING:"Airing",NOT_YET_RELEASED:"Upcoming",CANCELLED:"Cancelled",HIATUS:"On hiatus"};
+const FORMAT = {TV:"TV",TV_SHORT:"TV Short",MOVIE:"Movie",SPECIAL:"Special",OVA:"OVA",ONA:"ONA",MUSIC:"Music"};
+const OFFSET = 1e9; // ids for titles that only exist on AniList
+const keyOf = m => m.idMal || OFFSET + m.id;
+const nameOf = m => m.title.english || m.title.romaji || "Untitled";
+const shape = m => ({mal_id:keyOf(m), title:nameOf(m), images:{jpg:{image_url:m.coverImage?.large, large_image_url:m.bannerImage || m.coverImage?.extraLarge}}, score:m.averageScore ? (m.averageScore / 10).toFixed(1) : "", type:FORMAT[m.format] || "", status:STATE[m.status] || "", episodes:m.episodes, genres:(m.genres || []).map(name => ({name}))});
+const cache = {}, sent = [];
+let gate = Promise.resolve();
+function slot() {
+  return gate = gate.then(async () => {
+    while (sent.length && Date.now() - sent[0] > 60000) sent.shift();
+    if (sent.length >= 28) await new Promise(r => setTimeout(r, 60000 - (Date.now() - sent[0])));
+    await new Promise(r => setTimeout(r, Math.max(0, (sent.at(-1) || 0) + 400 - Date.now())));
+    sent.push(Date.now());
+  });
+}
+function gql(query, variables = {}) {
+  const key = query + JSON.stringify(variables), hit = cache[key];
+  if (hit && Date.now() - hit.at < 600000) return hit.job;
+  const job = slot().then(async () => {
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
+    try {
+      const res = await fetch(API, {method:"POST", headers:{"Content-Type":"application/json", Accept:"application/json"}, body:JSON.stringify({query, variables}), signal:stop.signal});
+      if (!res.ok) throw Object.assign(Error("AniList " + res.status), {status:res.status});
+      const json = await res.json(); if (!json.data) throw Error("No data");
+      return json.data;
+    } finally { clearTimeout(timer); }
+  }).catch(e => { delete cache[key]; throw e; });
+  cache[key] = {at:Date.now(), job};
+  return job;
+}
+const why = e => e.status === 429 ? "Too many requests. Wait one minute, then try again." : "Couldn't reach AniList. Check your internet and try again.";
+const TYPES = {page:"Int",search:"String",sort:"[MediaSort]",format:"MediaFormat",status:"MediaStatus",genre:"String",season:"MediaSeason",seasonYear:"Int",startDate_greater:"FuzzyDateInt",startDate_lesser:"FuzzyDateInt"};
+// turns a short list address into an AniList search
+async function get(path) {
+  const [route, qs] = path.split("?"), p = new URLSearchParams(qs), page = Number(p.get("page")) || 1;
+  if (route === "/schedules") {
+    const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() + (DAYS.indexOf(p.get("filter")) - d.getDay() + 7) % 7);
+    const from = Math.floor(d / 1000);
+    const data = await gql(`query($page:Int,$from:Int,$to:Int){Page(page:$page,perPage:50){pageInfo{hasNextPage} airingSchedules(airingAt_greater:$from,airingAt_lesser:$to,sort:TIME){airingAt episode media{isAdult ${FIELDS}}}}}`, {page, from:from - 1, to:from + 86400});
+    return {data:data.Page.airingSchedules.filter(x => x.media && !x.media.isAdult).map(x => ({...shape(x.media), score:"", status:`Ep ${x.episode} · ${new Date(x.airingAt * 1000).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"})}`})), pagination:{has_next_page:data.Page.pageInfo.hasNextPage}};
   }
-  return cache[path];
+  const v = {page, sort:["POPULARITY_DESC"]};
+  const q = p.get("q"), filter = p.get("filter"), type = p.get("type"), status = p.get("status"), order = p.get("order_by"), year = Number(p.get("year"));
+  if (route === "/top/anime" && !filter && !type) v.sort = ["SCORE_DESC"];
+  if (filter === "airing") { v.status = "RELEASING"; v.sort = ["TRENDING_DESC"]; }
+  if (type) v.format = type.toUpperCase();
+  if (status) v.status = {airing:"RELEASING", complete:"FINISHED", upcoming:"NOT_YET_RELEASED"}[status];
+  if (p.get("genres")) v.genre = p.get("genres");
+  if (route === "/seasons/upcoming") v.status = "NOT_YET_RELEASED";
+  if (route === "/seasons/now") { const d = new Date(); v.season = ["WINTER","SPRING","SUMMER","FALL"][Math.floor(d.getMonth() / 3)]; v.seasonYear = d.getFullYear(); }
+  if (order) v.sort = [{popularity:"POPULARITY_DESC", score:"SCORE_DESC", title:"TITLE_ROMAJI", newest:"START_DATE_DESC", oldest:"START_DATE"}[order]];
+  if (order === "oldest") v.startDate_greater = 19000000;
+  if (year) { v.startDate_greater = year * 10000; v.startDate_lesser = year * 10000 + 9999; }
+  if (q) { v.search = q; if (!order) v.sort = ["SEARCH_MATCH"]; }
+  const names = Object.keys(v);
+  const data = await gql(`query(${names.map(n => `$${n}:${TYPES[n]}`).join(",")}){Page(page:$page,perPage:30){pageInfo{hasNextPage} media(type:ANIME,isAdult:false,${names.filter(n => n !== "page").map(n => `${n}:$${n}`).join(",")}){${FIELDS}}}}`, v);
+  return {data:data.Page.media.map(shape), pagination:{has_next_page:data.Page.pageInfo.hasNextPage}};
 }
 
 const seen = {};
@@ -240,9 +296,10 @@ function quick(id) {
 
 async function showGrid(path, target, page = 1) {
   const mine = view, el = $(target);
+  el.querySelector(".err")?.remove(); el.querySelector(".retry")?.remove();
   if (page === 1) el.innerHTML = "<p>Loading…</p>";
   try {
-    const res = await get(path + (path.includes("?") ? "&" : "?") + "sfw=true&page=" + page);
+    const res = await get(path + (path.includes("?") ? "&" : "?") + "page=" + page);
     if (mine !== view || el.dataset.path && el.dataset.path !== path) return;
     if (page === 1) el.innerHTML = '<div class="grid"></div>';
     el.querySelector(".more")?.remove();
@@ -256,7 +313,8 @@ async function showGrid(path, target, page = 1) {
   } catch(e) {
     if (mine !== view) return;
     el.querySelector(".more")?.remove();
-    el.insertAdjacentHTML("beforeend", "<p class='err'>Couldn't load anime. Wait a moment, then tap the tab again.</p>");
+    el.insertAdjacentHTML("beforeend", `<p class="err">${why(e)}</p><button class="retry main">Try again</button>`);
+    el.querySelector(".retry").onclick = () => showGrid(path, target, page);
     if (page === 1) el.querySelector("p:not(.err)")?.remove();
   }
 }
@@ -280,7 +338,7 @@ function browse(k) { app.innerHTML = `<h2>${BROWSE[k][0]}</h2><div id="out"></di
 async function spotlight() {
   const mine = view;
   try {
-    const list = (await get("/top/anime?filter=airing&sfw=true&page=1")).data.slice(0,6);
+    const list = (await get("/top/anime?filter=airing&page=1")).data.slice(0,6);
     let i = 0;
     const draw = () => {
       const el = $("#hero"); if (mine !== view || !el || !list.length) return;
@@ -540,7 +598,7 @@ const render = {
     ${part("Add anime", ["Open Add anime and search AniList, or type the name.", "A YouTube link is optional.", online ? "Sign in, then tap Add for everyone." : "Save a draft. The owner publishes it with the Copy button and GitHub."])}
     ${part("Earn and spend aura", ["Anime comment: 10. Community comment: 15. Community post: 50.", "Watch timer: 1 aura per minute. Daily bonus: 20.", "Spend aura in the Aura Store on decorations and titles."])}
     ${part("Report a problem", ["Take a screenshot on your phone, usually Power and Volume down together.", "Open Report a problem, choose a reason and attach the screenshot.", "Send it to the staff."])}
-    <p class="mute">Your list, posts, chat and aura are saved only in this browser.</p>`;
+    <p class="mute">Your list, posts, chat and aura are saved only in this browser. Anime information comes from AniList.</p>`;
   },
   report() {
     app.innerHTML = `<h2>Report a problem</h2><form class="box" id="rep">
@@ -584,20 +642,23 @@ const render = {
       btn.disabled = false;
     };
   },
-  all(f = {q:"",type:"",status:"",sort:"popularity:asc",page:1}) {
-    view++;
+  all(f = {q:"",type:"",status:"",sort:"popularity",year:"",page:1}) {
+    const mine = ++view;
     const opts = (id, label, list) => `<select id="${id}" aria-label="${label}">${list.map(([v,n]) => `<option value="${v}" ${f[id] === v ? "selected" : ""}>${n}</option>`).join("")}</select>`;
-    app.innerHTML = `<h2>All Anime</h2><form id="filters"><input id="q" type="search" placeholder="Search by name" value="${esc(f.q)}"><div class="row">${opts("type","Type",[["","All types"],["tv","TV"],["movie","Movie"],["ova","OVA"],["ona","ONA"],["special","Special"],["music","Music"]])}${opts("status","Status",[["","Any status"],["airing","Airing"],["complete","Completed"],["upcoming","Upcoming"]])}${opts("sort","Sort",[["popularity:asc","Most popular"],["score:desc","Highest score"],["title:asc","Title A–Z"],["start_date:desc","Newest"],["start_date:asc","Oldest"]])}<button class="main">Apply</button></div></form><div id="out"><p>Loading…</p></div>`;
-    $("#filters").onsubmit = e => { e.preventDefault(); render.all({q:$("#q").value.trim(), type:$("#type").value, status:$("#status").value, sort:$("#sort").value, page:1}); };
-    const mine = view, [order, dir] = f.sort.split(":");
-    const query = new URLSearchParams({order_by:order, sort:dir, sfw:"true", page:f.page, ...(f.q && {q:f.q}), ...(f.type && {type:f.type}), ...(f.status && {status:f.status})});
+    app.innerHTML = `<h2>All Anime</h2><form id="filters"><input id="q" type="search" placeholder="Search by name" value="${esc(f.q)}"><div class="row">${opts("type","Type",[["","All types"],["tv","TV"],["movie","Movie"],["ova","OVA"],["ona","ONA"],["special","Special"],["music","Music"]])}${opts("status","Status",[["","Any status"],["airing","Airing"],["complete","Completed"],["upcoming","Upcoming"]])}${opts("sort","Sort",[["popularity","Most popular"],["score","Highest score"],["title","Title A–Z"],["newest","Newest"],["oldest","Oldest"]])}<input id="year" type="number" min="1917" max="2035" placeholder="Year" value="${esc(f.year)}" style="width:100px;margin:0"><button class="main">Apply</button></div></form><div id="out"><p>Loading…</p></div>`;
+    $("#filters").onsubmit = e => { e.preventDefault(); render.all({q:$("#q").value.trim(), type:$("#type").value, status:$("#status").value, sort:$("#sort").value, year:$("#year").value, page:1}); };
+    const query = new URLSearchParams({order_by:f.sort, page:f.page, ...(f.q && {q:f.q}), ...(f.type && {type:f.type}), ...(f.status && {status:f.status}), ...(f.year && {year:f.year})});
     get("/anime?" + query).then(res => {
       if (mine !== view) return;
-      const last = res.pagination?.last_visible_page || 1, total = res.pagination?.items?.total;
-      $("#out").innerHTML = `<p class="mute">${total ? total.toLocaleString() + " anime · " : ""}Page ${f.page} of ${last}</p><div class="grid">${res.data.map(card).join("") || "<p>Nothing found.</p>"}</div><div class="row"><button id="back" ${f.page <= 1 ? "disabled" : ""}>Previous</button><input id="jump" type="number" min="1" max="${last}" value="${f.page}" aria-label="Page number" style="width:90px"><button id="gopage">Go</button><button class="main" id="fwd" ${f.page >= last ? "disabled" : ""}>Next</button></div>`;
-      const to = p => { render.all({...f, page:Math.max(1, Math.min(last, Math.floor(p) || 1))}); scrollTo(0,0); };
+      const more = res.pagination.has_next_page;
+      $("#out").innerHTML = `<p class="mute">Page ${f.page}</p><div class="grid">${res.data.map(card).join("") || "<p>Nothing found.</p>"}</div><div class="row"><button id="back" ${f.page <= 1 ? "disabled" : ""}>Previous</button><input id="jump" type="number" min="1" value="${f.page}" aria-label="Page number" style="width:90px"><button id="gopage">Go</button><button class="main" id="fwd" ${more ? "" : "disabled"}>Next</button></div>`;
+      const to = p => { render.all({...f, page:Math.max(1, Math.floor(p) || 1)}); scrollTo(0,0); };
       $("#back").onclick = () => to(f.page - 1); $("#fwd").onclick = () => to(f.page + 1); $("#gopage").onclick = () => to($("#jump").value);
-    }).catch(() => { if (mine === view) $("#out").innerHTML = "<p>Couldn't load. Wait a moment and tap Apply.</p>"; });
+    }).catch(e => {
+      if (mine !== view) return;
+      $("#out").innerHTML = `<p>${why(e)}</p><button class="main" id="retry">Try again</button>`;
+      $("#retry").onclick = () => render.all(f);
+    });
   },
   trending() { browse("trending"); },
   popular() { browse("popular"); },
@@ -629,12 +690,6 @@ const render = {
     const items = Object.values(me().favs || {});
     app.innerHTML = `<h2>Favorites</h2>${items.length ? `<div class="grid">${items.map(card).join("")}</div>` : "<p>Open an anime and tap Favorite.</p>"}`;
   },
-  az(letter = "A") {
-    view++;
-    app.innerHTML = `<h2>A–Z list</h2><div class="row">${[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map(l => `<button data-letter="${l}" class="${l === letter ? "on" : ""}">${l}</button>`).join("")}</div><div id="out"></div>`;
-    app.querySelectorAll("[data-letter]").forEach(b => b.onclick = () => render.az(b.dataset.letter));
-    showGrid(`/anime?letter=${letter}&order_by=popularity&sort=asc`, "#out");
-  },
   chat(room = "general", replyTo = "") {
     const msgs = S.chat[room] || [], quoted = msgs.find(m => m.id === replyTo);
     const short = m => esc(S.users[m.uid].name) + ": " + (m.text ? esc(m.text) : "image");
@@ -658,7 +713,7 @@ const render = {
   },
   schedule(day = DAYS[new Date().getDay()]) {
     view++;
-    app.innerHTML = `<h2>Schedule</h2><p class="mute">Days follow Japan broadcast time.</p><div class="row">${DAYS.map(d => `<button data-day="${d}" class="${d === day ? "on" : ""}">${d.slice(0,3).toUpperCase()}</button>`).join("")}</div><div id="out"></div>`;
+    app.innerHTML = `<h2>Schedule</h2><p class="mute">The next 7 days, in your local time.</p><div class="row">${DAYS.map(d => `<button data-day="${d}" class="${d === day ? "on" : ""}">${d.slice(0,3).toUpperCase()}</button>`).join("")}</div><div id="out"></div>`;
     showGrid("/schedules?filter=" + day, "#out");
   },
   upcoming() { app.innerHTML = `<h2>Upcoming</h2><div id="out"></div>`; showGrid("/seasons/upcoming", "#out"); },
@@ -821,33 +876,107 @@ function bindTimer() {
   };
 }
 
+const plain = html => new DOMParser().parseFromString(String(html || "").replace(/<br\s*\/?>/gi, "\n"), "text/html").body.textContent.replace(/\n{3,}/g, "\n\n").trim();
+const day3 = d => (d?.year || 9999) * 10000 + (d?.month || 99) * 100 + (d?.day || 99);
+
+// Related seasons and movies. Prequels and sequels form the main story.
+async function watchOrder(start) {
+  const MAIN = ["PREQUEL","SEQUEL"], EXTRA = ["SIDE_STORY","SPIN_OFF","SUMMARY","PARENT"];
+  const node = "id idMal type isAdult format title{romaji english} startDate{year month day}";
+  const main = new Map(), extra = new Map();
+  const root = start.relations.edges.find(e => e.relationType === "PARENT" && e.node.type === "ANIME");
+  let ids = [root ? root.node.id : start.id], more = false;
+  const asked = new Set();
+  for (let round = 0; ids.length && round < 12; round++) {
+    const batch = ids.splice(0,50); batch.forEach(i => asked.add(i));
+    const data = await gql(`query($ids:[Int]){Page(perPage:50){media(id_in:$ids,type:ANIME){${node} relations{edges{relationType(version:2) node{${node}}}}}}}`, {ids:batch});
+    for (const m of data.Page.media) {
+      if (!m.isAdult) main.set(m.id, m);
+      for (const e of m.relations.edges) {
+        const n = e.node; if (n.type !== "ANIME" || n.isAdult) continue;
+        if (MAIN.includes(e.relationType)) { if (!asked.has(n.id) && !ids.includes(n.id)) ids.push(n.id); }
+        else if (EXTRA.includes(e.relationType)) extra.set(n.id, n);
+      }
+    }
+  }
+  more = ids.length > 0;
+  main.forEach((_, i) => extra.delete(i));
+  const sort = map => [...map.values()].sort((a,b) => day3(a.startDate) - day3(b.startDate));
+  return {main:sort(main), extra:sort(extra), more};
+}
+
 async function detail(id) {
   current = "detail"; stopWatch(); const mine = ++view;
-  app.innerHTML = "<p>Loading…</p>"; scrollTo(0,0);
-  let a;
-  try { a = (await get(`/anime/${id}/full`)).data; }
-  catch(e) { if (mine === view) app.innerHTML = "<p>Couldn't load. Please try again.</p>"; return; }
+  const early = seen[id] || me().list[id];
+  app.innerHTML = `${early ? `<h2>${esc(early.title)}</h2><img src="${esc(early.img)}" alt="" width="160">` : ""}<p>Loading episodes…</p>`; scrollTo(0,0);
+  let m;
+  try {
+    const by = id >= OFFSET ? "id" : "idMal";
+    m = (await gql(`query($id:Int){Media(${by}:$id,type:ANIME){${FIELDS} synonyms isAdult description(asHtml:false) trailer{id site} externalLinks{url site type} streamingEpisodes{title url site} nextAiringEpisode{episode airingAt} relations{edges{relationType(version:2) node{id type}}}}}`, {id:id >= OFFSET ? id - OFFSET : id})).Media;
+    if (m.isAdult) throw Error("hidden");
+  } catch(e) {
+    if (mine !== view) return;
+    app.innerHTML = `<p>${e.status === 404 ? "This anime wasn't found on AniList." : why(e)}</p><button class="main" id="retry">Try again</button> <button data-page="home">Home</button>`;
+    $("#retry").onclick = () => detail(id);
+    return;
+  }
   if (mine !== view) return;
+  const a = {...shape(m), mal_id:id};
   const saved = me().list[id];
-  if (saved) { saved.img = a.images.jpg.image_url; saved.genres = (a.genres || []).map(g => g.name); save(); }
-  const yt = a.trailer?.youtube_id || (a.trailer?.embed_url || "").match(/embed\/([\w-]{11})/)?.[1];
-  const links = (a.streaming || []).filter(l => /^https:\/\//.test(l.url));
-  app.innerHTML = `<h2>${esc(a.title)}</h2><img src="${esc(a.images.jpg.image_url)}" alt="" width="160">
-  <p class="mute">Score ${esc(a.score || "–")} · ${esc(a.episodes || "?")} episodes · ${esc(a.status)}</p>
-  <select id="status"><option value="">Add to your list…</option>${STATUSES.map(s => `<option ${me().list[id]?.status === s ? "selected" : ""}>${s}</option>`).join("")}</select>
+  if (saved) { saved.img = a.images.jpg.image_url; saved.genres = a.genres.map(g => g.name); save(); }
+  const trailer = m.trailer?.site === "youtube" && /^[\w-]{11}$/.test(m.trailer.id) ? m.trailer.id : "";
+  const safe = l => /^https?:\/\//.test(l.url || "");
+  const links = (m.externalLinks || []).filter(l => l.type === "STREAMING" && safe(l));
+  const official = {};
+  (m.streamingEpisodes || []).filter(safe).forEach(e => { const n = Number(e.title?.match(/Episode\s+(\d+)\b(?!\.)/i)?.[1]); if (n) official[n] ||= e; });
+  const next = m.nextAiringEpisode;
+  // episodes already released
+  const total = Math.min(5000, next ? next.episode - 1 : m.status === "NOT_YET_RELEASED" ? 0 : m.episodes || Math.max(0, ...Object.keys(official).map(Number)));
+  let current_ep = total ? Math.min(total, (me().list[id]?.eps || 0) + 1) : 0, videos = {};
+  const wait = next ? Math.max(0, next.airingAt * 1000 - Date.now()) : 0;
+  app.innerHTML = `<h2>${esc(a.title)}</h2>
+  <div id="player"></div>
+  ${total ? `<div class="row"><button id="prevep">Previous</button><button id="nextep" class="main">Next episode</button><button id="mark">Mark watched</button></div><div class="box" id="source"></div>
+  <div class="box"><h3>Episodes <span class="mute">${total} released</span></h3><div class="row"><select id="range" aria-label="Episode range">${Array.from({length:Math.ceil(total / 100)}, (_,i) => `<option value="${i}">${i * 100 + 1} – ${Math.min(total, i * 100 + 100)}</option>`).join("")}</select><input id="goto" type="number" min="1" max="${total}" placeholder="Go to episode" style="width:150px;margin:0"></div><div class="eps" id="grid"></div><p class="mute">Tinted: watched. Green line: video added here.</p></div>` : '<div class="box">No episodes released yet.</div>'}
+  ${next ? `<div class="box">Episode ${next.episode} airs ${esc(new Date(next.airingAt * 1000).toLocaleString([], {dateStyle:"medium", timeStyle:"short"}))} (in ${Math.floor(wait / 86400000)}d ${Math.floor(wait / 3600000) % 24}h)</div>` : ""}
+  <div class="box"><h3>Watch order</h3><div id="order"><button class="main" id="loadorder">Show seasons and movies in order</button></div></div>
+  <img src="${esc(a.images.jpg.image_url)}" alt="" width="160">
+  <p class="mute">Score ${esc(a.score || "–")} · ${esc(a.type)} · ${esc(a.episodes || "?")} episodes · ${esc(a.status)}<br>${esc(a.genres.map(g => g.name).join(", "))}</p>
+  <select id="status"><option value="">Add to your list…</option>${STATUSES.map(v => `<option ${me().list[id]?.status === v ? "selected" : ""}>${v}</option>`).join("")}</select>
   <button id="fav">${me().favs?.[id] ? "Favorited" : "Favorite"}</button>
-  <label class="row">Episodes watched <input id="eps" type="number" min="0" max="${Number(a.episodes) || 9999}" value="${me().list[id]?.eps || 0}" style="width:100px"></label>
-  <p>${esc(a.synopsis)}</p>
-  ${yt ? `<iframe src="https://www.youtube.com/embed/${esc(yt)}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Trailer"></iframe>` : ""}
-  <div class="box"><b>Watch</b><div class="row">${links.map(l => `<a class="tag" target="_blank" rel="noopener" href="${esc(l.url)}">${esc(l.name)}</a>`).join(" ") || "No official links listed."}</div>
-  <button class="main" id="timer">Start watch timer</button> <span id="clock" class="mute">1 minute = 1 aura. Keep this page open and visible.</span></div>
+  <label class="row">Episodes watched <input id="eps" type="number" min="0" max="${m.episodes || total || 9999}" value="${me().list[id]?.eps || 0}" style="width:100px"></label>
+  <p style="white-space:pre-line">${esc(plain(m.description))}</p>
+  ${trailer ? `<h3>Trailer</h3><iframe src="https://www.youtube.com/embed/${trailer}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Trailer"></iframe>` : ""}
+  <div class="box"><button class="main" id="timer">Start watch timer</button> <span id="clock" class="mute">1 minute = 1 aura. Keep this page open and visible.</span></div>
   <h3>Comments</h3><input id="text" maxlength="500" placeholder="Write a comment…"><button id="add">Comment (+10)</button><div id="comments">${commentsHTML(S.comments[id] || [])}</div>`;
+
+  const watched = () => me().list[id]?.eps || 0;
+  const drawGrid = () => {
+    const from = Number($("#range").value) * 100 + 1;
+    $("#grid").innerHTML = Array.from({length:Math.min(100, total - from + 1)}, (_,i) => from + i).map(n => `<button data-num="${n}" class="${n === current_ep ? "on" : ""} ${n <= watched() ? "seen" : ""} ${videos[n] ? "has" : ""}">${n}</button>`).join("");
+  };
+  const select = n => {
+    current_ep = Math.max(1, Math.min(total, n));
+    $("#range").value = Math.floor((current_ep - 1) / 100); drawGrid();
+    const video = videos[current_ep], off = official[current_ep];
+    $("#player").innerHTML = video ? `<iframe src="https://www.youtube.com/embed/${video}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Episode ${current_ep}"></iframe>` : "";
+    const button = (url, text) => `<a class="watch" target="_blank" rel="noopener" href="${esc(url)}">${esc(text)}</a>`;
+    $("#source").innerHTML = `<b>Episode ${current_ep}</b>${off ? `<p>${esc(off.title)}</p>` : ""}<div class="row">${off ? button(off.url, "Watch on " + (off.site || "official site")) : links.map(l => button(l.url, "Watch on " + l.site)).join("")}</div>
+    ${video ? "" : `<p class="mute">${off || links.length ? "Opens the official service. Availability depends on your country, and some need a subscription." : "No official link is listed for this anime."}</p><button class="tag" id="addhere">Add an official YouTube video for this episode</button>`}`;
+    $("#addhere")?.addEventListener("click", async () => {
+      const n = current_ep; current = "addvideo"; stopWatch();
+      await render.addvideo();
+      if ($("#vtitle")) { $("#vtitle").value = a.title.slice(0,100); $("#vep").value = n; $("#vposter").value = a.images.jpg.image_url || ""; }
+    });
+    $("#prevep").disabled = current_ep <= 1; $("#nextep").disabled = current_ep >= total;
+  };
+
   const keep = () => {
-    const status = $("#status").value, eps = Math.max(0, Math.min(Number(a.episodes) || 9999, Math.floor($("#eps").value) || 0));
+    const status = $("#status").value, eps = Math.max(0, Math.min(m.episodes || total || 9999, Math.floor($("#eps").value) || 0));
     $("#eps").value = eps;
-    if (status) me().list[id] = {mal_id:id, title:a.title, img:a.images.jpg.image_url, status, eps, genres:(a.genres || []).map(g => g.name)};
+    if (status) me().list[id] = {mal_id:id, title:a.title, img:a.images.jpg.image_url, status, eps, genres:a.genres.map(g => g.name)};
     else delete me().list[id];
-    save();
+    save(); if (total) drawGrid();
   };
   $("#status").onchange = keep;
   $("#fav").onclick = () => {
@@ -862,6 +991,31 @@ async function detail(id) {
     (S.comments[id] ||= []).push(item(text)); gain(10); showComments(); $("#text").value = "";
   };
   bindTimer();
+  const loadOrder = async () => {
+    const box = $("#order"); box.textContent = "Loading watch order…";
+    try {
+      const o = await watchOrder(m); if (mine !== view) return;
+      const row = (x, n) => `<button class="box rank orderrow ${x.id === m.id ? "here" : ""}" ${x.id === m.id ? "" : `data-id="${keyOf(x)}"`}><span class="dot">${n}</span><span style="flex:1">${esc(nameOf(x))}<br><span class="mute">${FORMAT[x.format] || ""} · ${x.startDate?.year || "Date unknown"}${x.id === m.id ? " · You are here" : ""}</span></span></button>`;
+      o.main.concat(o.extra).forEach(x => seen[keyOf(x)] ||= {title:nameOf(x), img:NOIMG});
+      box.innerHTML = `<p class="mute">Main story by release date.</p>${o.main.map((x,i) => row(x, i + 1)).join("")}${o.extra.length ? `<h4>Extras, side stories and recaps</h4>${o.extra.map(x => row(x, "+")).join("")}` : ""}${o.more ? '<p class="mute">This series is very large, so some entries may be missing.</p>' : ""}`;
+    } catch(e) {
+      if (mine !== view) return;
+      box.innerHTML = `<p>${why(e)}</p><button class="main" id="loadorder">Try again</button>`; $("#loadorder").onclick = loadOrder;
+    }
+  };
+  $("#loadorder").onclick = loadOrder;
+  if (!total) return;
+  $("#range").onchange = drawGrid;
+  $("#grid").onclick = e => { const b = e.target.closest("[data-num]"); if (b) { select(Number(b.dataset.num)); scrollTo(0,0); } };
+  $("#goto").onchange = e => { if (e.target.value) select(Math.floor(e.target.value)); };
+  $("#prevep").onclick = () => select(current_ep - 1);
+  $("#nextep").onclick = () => select(current_ep + 1);
+  $("#mark").onclick = () => { if (!$("#status").value) $("#status").value = "Watching"; $("#eps").value = current_ep; keep(); };
+  select(current_ep);
+  const names = [m.title.english, m.title.romaji, ...(m.synonyms || [])].filter(Boolean).map(t => t.toLowerCase());
+  const pub = await published(); if (mine !== view) return;
+  merged([...pub.list, ...cleanVideos(S.drafts)]).filter(v => v.yt && names.includes(v.title.toLowerCase())).forEach(v => videos[v.ep] = v.yt);
+  if (videos[current_ep]) select(current_ep); else drawGrid();
 }
 
 let current = "home";
@@ -889,7 +1043,7 @@ search.oninput = () => {
 };
 document.getElementById("random").onclick = async e => {
   const b = e.currentTarget, mine = view; b.disabled = true;
-  try { const r = await get("/top/anime?sfw=true&page=" + (1 + Math.floor(Math.random()*8)));
+  try { const r = await get("/top/anime?page=" + (1 + Math.floor(Math.random()*8)));
     if (mine === view) detail(r.data[Math.floor(Math.random()*r.data.length)].mal_id);
   } catch(err) { alert("Couldn't load. Try again in a moment."); }
   b.disabled = false;
