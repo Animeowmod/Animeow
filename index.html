@@ -391,6 +391,29 @@ async function api(path, opts = {}) {
   if (!res.ok) throw Object.assign(Error(data?.message || data?.msg || res.status), {status:res.status});
   return data;
 }
+
+// Anime episode catalogue cache. Uses only the existing anime_catalog and episodes tables.
+async function cacheAnimeEpisodes(anilistId, animeTitle, total, episodeNames) {
+  if (!online || !total) return;
+  const query = `/rest/v1/episodes?select=episode_number,title&anilist_id=eq.${encodeURIComponent(anilistId)}&order=episode_number.asc`;
+  const saved = await api(query);
+  (saved || []).forEach(row => {
+    const n = Number(row.episode_number);
+    if (n > 0 && row.title && /^Episode \d+$/i.test(episodeNames[n] || "")) episodeNames[n] = row.title;
+  });
+  await api("/rest/v1/anime_catalog?on_conflict=anilist_id", {
+    method:"POST", headers:{Prefer:"resolution=merge-duplicates,return=minimal"},
+    body:JSON.stringify({anilist_id:anilistId, title:animeTitle, total_episodes:total, updated_at:new Date().toISOString()})
+  });
+  // Chunk writes to avoid oversized requests. The SQL setup adds the required unique key.
+  for (let start=1; start<=total; start+=250) {
+    const rows=[];
+    for (let n=start; n<Math.min(total+1,start+250); n++) rows.push({anilist_id:anilistId, episode_number:n, title:episodeNames[n] || `Episode ${n}`});
+    await api("/rest/v1/episodes?on_conflict=anilist_id,episode_number", {
+      method:"POST", headers:{Prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify(rows)
+    });
+  }
+}
 let refreshing;
 function refresh() {
   return refreshing ||= (async () => {
@@ -933,6 +956,12 @@ async function detail(id) {
   const next = m.nextAiringEpisode;
   // episodes already released
   const total = Math.min(5000, next ? next.episode - 1 : m.status === "NOT_YET_RELEASED" ? 0 : m.episodes || Math.max(0, ...Object.keys(names_by_ep).map(Number)));
+  // Fill missing display titles with neutral episode numbers, then sync to Supabase when configured.
+  for (let n=1; n<=total; n++) names_by_ep[n] ||= `Episode ${n}`;
+  if (online && total) {
+    try { await cacheAnimeEpisodes(id, a.title, total, names_by_ep); }
+    catch (e) { console.warn("Animeow episode database sync failed:", e); }
+  }
   let current_ep = total ? Math.min(total, (me().list[id]?.eps || 0) + 1) : 0, videos = {};
   const wait = next ? Math.max(0, next.airingAt * 1000 - Date.now()) : 0;
   app.innerHTML = `<h2>${esc(a.title)}</h2>
