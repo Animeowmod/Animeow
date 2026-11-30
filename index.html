@@ -108,6 +108,7 @@ header #search{order:5;min-width:0}#random{order:6}#aura{order:7}
 .eps .seen{background:#4a2a4a}.eps .has{border-top-color:#4ade80}.eps .on{background:var(--pink)}
 .watch{background:var(--pink);color:#1a0b14;font-weight:600;padding:10px 14px;border-radius:10px;text-decoration:none}
 .orderrow{width:100%;text-align:left;white-space:normal;justify-content:flex-start;background:#2a2340}.orderrow.here{border:2px solid var(--pink)}
+.screen{aspect-ratio:16/9;background:#000;border-radius:12px;display:grid;place-items:center;text-align:center;color:var(--mute);margin-bottom:8px}.screen b{color:var(--text);font-size:20px}
 </style>
 </head>
 <body>
@@ -912,7 +913,7 @@ async function detail(id) {
   let m;
   try {
     const by = id >= OFFSET ? "id" : "idMal";
-    m = (await gql(`query($id:Int){Media(${by}:$id,type:ANIME){${FIELDS} synonyms isAdult description(asHtml:false) trailer{id site} externalLinks{url site type} streamingEpisodes{title url site} nextAiringEpisode{episode airingAt} relations{edges{relationType(version:2) node{id type}}}}}`, {id:id >= OFFSET ? id - OFFSET : id})).Media;
+    m = (await gql(`query($id:Int){Media(${by}:$id,type:ANIME){${FIELDS} synonyms isAdult description(asHtml:false) trailer{id site} streamingEpisodes{title} nextAiringEpisode{episode airingAt} relations{edges{relationType(version:2) node{id type}}}}}`, {id:id >= OFFSET ? id - OFFSET : id})).Media;
     if (m.isAdult) throw Error("hidden");
   } catch(e) {
     if (mine !== view) return;
@@ -925,13 +926,11 @@ async function detail(id) {
   const saved = me().list[id];
   if (saved) { saved.img = a.images.jpg.image_url; saved.genres = a.genres.map(g => g.name); save(); }
   const trailer = m.trailer?.site === "youtube" && /^[\w-]{11}$/.test(m.trailer.id) ? m.trailer.id : "";
-  const safe = l => /^https?:\/\//.test(l.url || "");
-  const links = (m.externalLinks || []).filter(l => l.type === "STREAMING" && safe(l));
-  const official = {};
-  (m.streamingEpisodes || []).filter(safe).forEach(e => { const n = Number(e.title?.match(/Episode\s+(\d+)\b(?!\.)/i)?.[1]); if (n) official[n] ||= e; });
+  const names_by_ep = {};
+  (m.streamingEpisodes || []).forEach(e => { const n = Number(e.title?.match(/Episode\s+(\d+)\b(?!\.)/i)?.[1]); if (n) names_by_ep[n] ||= e.title; });
   const next = m.nextAiringEpisode;
   // episodes already released
-  const total = Math.min(5000, next ? next.episode - 1 : m.status === "NOT_YET_RELEASED" ? 0 : m.episodes || Math.max(0, ...Object.keys(official).map(Number)));
+  const total = Math.min(5000, next ? next.episode - 1 : m.status === "NOT_YET_RELEASED" ? 0 : m.episodes || Math.max(0, ...Object.keys(names_by_ep).map(Number)));
   let current_ep = total ? Math.min(total, (me().list[id]?.eps || 0) + 1) : 0, videos = {};
   const wait = next ? Math.max(0, next.airingAt * 1000 - Date.now()) : 0;
   app.innerHTML = `<h2>${esc(a.title)}</h2>
@@ -958,11 +957,9 @@ async function detail(id) {
   const select = n => {
     current_ep = Math.max(1, Math.min(total, n));
     $("#range").value = Math.floor((current_ep - 1) / 100); drawGrid();
-    const video = videos[current_ep], off = official[current_ep];
-    $("#player").innerHTML = video ? `<iframe src="https://www.youtube.com/embed/${video}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Episode ${current_ep}"></iframe>` : "";
-    const button = (url, text) => `<a class="watch" target="_blank" rel="noopener" href="${esc(url)}">${esc(text)}</a>`;
-    $("#source").innerHTML = `<b>Episode ${current_ep}</b>${off ? `<p>${esc(off.title)}</p>` : ""}<div class="row">${off ? button(off.url, "Watch on " + (off.site || "official site")) : links.map(l => button(l.url, "Watch on " + l.site)).join("")}</div>
-    ${video ? "" : `<p class="mute">${off || links.length ? "Opens the official service. Availability depends on your country, and some need a subscription." : "No official link is listed for this anime."}</p><button class="tag" id="addhere">Add an official YouTube video for this episode</button>`}`;
+    const video = videos[current_ep], title = names_by_ep[current_ep];
+    $("#player").innerHTML = video ? `<iframe src="https://www.youtube.com/embed/${video}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Episode ${current_ep}"></iframe>` : `<div class="screen"><div><b>Episode ${current_ep}</b><br>Not available on Animeow yet</div></div>`;
+    $("#source").innerHTML = `<b>Episode ${current_ep}</b>${title ? `<p>${esc(title)}</p>` : ""}${video ? '<p class="mute">Playing on Animeow.</p>' : '<button class="tag" id="addhere">Add an official or self-made video for this episode</button>'}`;
     $("#addhere")?.addEventListener("click", async () => {
       const n = current_ep; current = "addvideo"; stopWatch();
       await render.addvideo();
