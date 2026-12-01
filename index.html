@@ -4,21 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Animeow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Orbitron:wght@800&family=Russo+One&display=swap">
 <style>
-:root{--bg:#120f1d;--card:#1f1a30;--text:#f4f0ff;--mute:#a89fc4;--pink:#ff6fae}
+:root{--bg:#120f1d;--card:#1f1a30;--text:#f4f0ff;--mute:#a89fc4;--pink:#ff6fae;--on:#17090f;--line:#332b4d;--line2:#433a63;--nav:#181326;--soft:#2a2340;--gold:#ffd166;--r:12px;--cardw:140px;--brandfont:Bangers,Impact,sans-serif;color-scheme:dark}
+html[data-bg=black]{--bg:#000;--card:#121214;--nav:#09090a;--line:#26262b;--line2:#37373e;--soft:#1a1a1e;--mute:#a1a1aa}
+html[data-bg=crimson]{--bg:#110809;--card:#211113;--nav:#170b0c;--line:#3d2023;--line2:#552c30;--soft:#2c171a;--mute:#c4a3a5;--text:#fff1ef}
+html[data-bg=slate]{--bg:#0d1424;--card:#18233a;--nav:#111a2e;--line:#27354f;--line2:#374867;--soft:#1f2c47;--mute:#9fb0cc;--text:#eef4ff}
+html[data-bg=light]{--bg:#f6f4fa;--card:#fff;--nav:#fff;--line:#e3deee;--line2:#cbc3de;--soft:#eeeaf6;--mute:#5f5875;--text:#1b1629;--gold:#8f5600;color-scheme:light}
+html[data-cards=small]{--cardw:110px}html[data-cards=large]{--cardw:190px}
+html[data-corners=sharp]{--r:3px}html[data-corners=round]{--r:22px}
+html[data-font=heavy]{--brandfont:"Russo One",Impact,sans-serif}html[data-font=future]{--brandfont:Orbitron,system-ui,sans-serif}html[data-font=simple]{--brandfont:system-ui,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif}
-header{position:sticky;top:0;background:var(--bg);padding:12px 16px;z-index:2;border-bottom:1px solid #332b4d}
+header{position:sticky;top:0;background:var(--bg);padding:12px 16px;z-index:2;border-bottom:1px solid var(--line)}
 .top{display:flex;justify-content:space-between;align-items:center}
 h1{margin:0;font-size:22px;color:var(--pink)}
 nav{display:flex;gap:6px;overflow-x:auto;margin-top:10px}
-button,select,input,textarea{font:inherit;border-radius:10px;border:1px solid #433a63;background:var(--card);color:var(--text);padding:8px 12px}
+button,select,input,textarea{font:inherit;border-radius:calc(var(--r)*.8);border:1px solid var(--line2);background:var(--card);color:var(--text);padding:8px 12px}
 button{cursor:pointer;white-space:nowrap}
-button.on,button.main{background:var(--pink);border-color:var(--pink);color:#1a0b14;font-weight:600}
+button.on,button.main{background:var(--pink);border-color:var(--pink);color:var(--on);font-weight:600}
 main{max-width:1000px;margin:auto;padding:16px}
 input,textarea{width:100%;margin:6px 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
-.card,.box{background:var(--card);border-radius:12px;overflow:hidden}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(var(--cardw),44%),1fr));gap:12px}
+.card,.box{background:var(--card);border-radius:var(--r);overflow:hidden}
 .card{cursor:pointer;border:0;padding:0;text-align:left;white-space:normal}
 .card img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block}
 .card div{padding:8px;font-size:14px}
@@ -26,10 +34,10 @@ input,textarea{width:100%;margin:6px 0}
 .mute{color:var(--mute);font-size:13px}
 .tag{color:var(--pink);background:none;border:0;padding:0}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
-iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:var(--r)}
 .head{display:flex;gap:10px;align-items:center}
-.pfp{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#332b4d;font-size:24px;border:3px solid #433a63;flex:none}
-.title{font-size:12px;color:#ffd166}
+.pfp{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--line);font-size:24px;border:3px solid var(--line2);flex:none}
+.title{font-size:12px;color:var(--gold)}
 .glow{animation:glow 1.5s ease-in-out infinite alternate}@keyframes glow{to{box-shadow:0 0 18px 5px var(--pink)}}
 .bounce{animation:bounce .7s ease-in-out infinite alternate}@keyframes bounce{to{transform:translateY(-6px)}}
 .rainbow{border-color:#ff5f6d;animation:rainbow 2s linear infinite}@keyframes rainbow{to{filter:hue-rotate(360deg)}}
@@ -42,9 +50,9 @@ iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}
 header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;height:auto}
 header h1{margin-right:auto}
 header #search{order:5;flex:1;width:auto;margin:0;border-radius:99px}
-nav{position:fixed;top:0;bottom:0;left:0;width:230px;flex-direction:column;overflow-y:auto;background:#181326;padding:12px;margin:0;z-index:4;transform:translateX(-100%);transition:transform .2s;visibility:hidden}
+nav{position:fixed;top:0;bottom:0;left:0;width:230px;flex-direction:column;overflow-y:auto;background:var(--nav);padding:12px;margin:0;z-index:4;transform:translateX(-100%);transition:transform .2s;visibility:hidden}
 nav.open{transform:none;visibility:visible;box-shadow:0 0 0 100vmax #000a}
-nav button,nav a{flex:none;text-align:left;border:0;background:none;color:var(--text);padding:10px 12px;border-radius:10px;text-decoration:none}
+nav button,nav a{flex:none;text-align:left;border:0;background:none;color:var(--text);padding:10px 12px;border-radius:calc(var(--r)*.8);text-decoration:none}
 nav button.on{background:var(--pink)}
 nav small{color:var(--mute);padding:14px 12px 4px;text-transform:uppercase}
 nav a.discord,a.discord{background:#5865f2;color:#fff;font-weight:600}
@@ -53,11 +61,11 @@ nav a.discord,a.discord{background:#5865f2;color:#fff;font-weight:600}
 .hero{position:relative;min-height:240px;border-radius:16px;overflow:hidden;background:#2a1f45 center 25%/cover;display:flex;align-items:flex-end}
 .hero>div{width:100%;padding:60px 16px 16px;background:linear-gradient(transparent,#0d0a16 65%)}
 .hero h2{margin:0 0 6px}
-.strip{display:grid;grid-auto-flow:column;grid-auto-columns:140px;gap:12px;overflow-x:auto}
+.strip{display:grid;grid-auto-flow:column;grid-auto-columns:var(--cardw);gap:12px;overflow-x:auto}
 .msg{display:flex;gap:10px;margin:14px 0;overflow-wrap:anywhere}.msg>div{min-width:0;flex:1}
-.msg img{display:block;max-width:min(100%,300px);max-height:300px;border-radius:12px;margin-top:6px}
+.msg img{display:block;max-width:min(100%,300px);max-height:300px;border-radius:var(--r);margin-top:6px}
 .quote{border-left:3px solid var(--pink);background:var(--card);padding:4px 8px;border-radius:4px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lv{font-size:11px;background:#332b4d;border-radius:6px;padding:1px 6px}
+.lv{font-size:11px;background:var(--line);border-radius:6px;padding:1px 6px}
 .composer{position:sticky;bottom:0;background:var(--bg);padding:8px 0}
 .pfp img{width:100%;height:100%;border-radius:50%;object-fit:cover}
 .pfp.big{width:88px;height:88px;font-size:48px;margin:10px}.big .charm{font-size:30px}
@@ -76,11 +84,11 @@ nav a.discord,a.discord{background:#5865f2;color:#fff;font-weight:600}
 .fx-star::after{background:radial-gradient(circle at 50% 5%,#fff 0 4%,var(--c1) 6%,transparent 12%),radial-gradient(circle at 90% 70%,var(--c1) 0 6%,transparent 9%),radial-gradient(circle at 10% 70%,var(--c2) 0 6%,transparent 9%),radial-gradient(circle at 22% 20%,var(--c2) 0 3%,transparent 5%);animation:spin 3s linear infinite}
 .charm{position:absolute;top:-14px;right:-8px;font-style:normal;font-size:18px;animation:bounce .8s ease-in-out infinite alternate}
 .shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}
-.item{background:var(--card);border-radius:12px;padding:12px 8px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:space-between}
+.item{background:var(--card);border-radius:var(--r);padding:12px 8px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:space-between}
 .item .stage{height:76px;display:grid;place-items:center}
-.bar{height:8px;background:#332b4d;border-radius:9px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--pink)}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--pink)}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.stats .box{margin:0}.stats b{display:block;font-size:24px}
-.heat{display:grid;grid-template-rows:repeat(7,12px);grid-auto-flow:column;grid-auto-columns:12px;gap:3px;overflow-x:auto}.heat i{background:#332b4d;border-radius:3px}
+.heat{display:grid;grid-template-rows:repeat(7,12px);grid-auto-flow:column;grid-auto-columns:12px;gap:3px;overflow-x:auto}.heat i{background:var(--line);border-radius:3px}
 @media(prefers-reduced-motion:reduce){.fx,.fx::before,.fx::after,.charm{animation:none!important}}
 .ic{width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .ic.solid{fill:currentColor}
@@ -88,29 +96,71 @@ h1{display:flex;align-items:center;gap:8px}h1 .ic{width:28px;height:28px}
 nav button,nav a{display:flex;align-items:center;gap:10px}
 .charm .ic{width:20px;height:20px;fill:currentColor;stroke:#120f1d;stroke-width:1}.big .charm .ic{width:34px;height:34px}
 .face{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.8em;color:#fff}
-.dot{display:inline-grid;place-items:center;min-width:32px;height:32px;border-radius:50%;background:#332b4d;font-weight:700}
+.dot{display:inline-grid;place-items:center;min-width:32px;height:32px;border-radius:50%;background:var(--line);font-weight:700}
 .tile{position:relative;min-width:0}.tile .card{width:100%;height:100%}
 .quick{position:absolute;top:6px;right:6px;width:36px;height:36px;padding:0;display:grid;place-items:center;border-radius:50%;background:#120f1ddd;border:2px solid var(--pink);color:#fff}
-.quick.in{background:var(--pink);color:#1a0b14}
-dialog{background:var(--card);color:var(--text);border:1px solid #433a63;border-radius:14px;width:min(320px,90vw)}dialog::backdrop{background:#000a}dialog button{width:100%;margin-top:8px}
+.quick.in{background:var(--pink);color:var(--on)}
+dialog{background:var(--card);color:var(--text);border:1px solid var(--line2);border-radius:14px;width:min(320px,90vw)}dialog::backdrop{background:#000a}dialog button{width:100%;margin-top:8px}
 select,input,textarea{max-width:100%}
-#preview-shot{max-width:100%;max-height:320px;border-radius:12px;display:block;margin:8px 0}
+#preview-shot{max-width:100%;max-height:320px;border-radius:var(--r);display:block;margin:8px 0}
 #preview-shot[hidden]{display:none}
 ol li{margin:8px 0;line-height:1.5}
 header{column-gap:6px}header h1{order:1;font-size:19px}#menu{order:0}#topani{order:2}#topsign{order:3}#break{order:4;flex-basis:100%;height:0;margin-top:-8px}
 header #search{order:5;min-width:0}#random{order:6}#aura{order:7}
 #topani,#topsign{padding:8px 10px;font-size:14px}
-@media(max-width:359px){header h1{font-size:16px}header h1 .ic{display:none}#topani,#topsign{padding:7px 8px;font-size:13px}}
+@media(max-width:359px){header h1{font-size:16px}header h1 .brand{display:none}#topani,#topsign{padding:7px 8px;font-size:13px}}
 @media(min-width:900px){#break{display:none}header #search{order:2}#random{order:3}#aura{order:4}#topani{order:5}#topsign{order:6}}
 .tag{white-space:normal;text-align:left}
 .eps{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
 .eps button{padding:10px 0;border-top:3px solid transparent}
-.eps .seen{background:#4a2a4a}.eps .has{border-top-color:#4ade80}.eps .on{background:var(--pink)}
-.watch{background:var(--pink);color:#1a0b14;font-weight:600;padding:10px 14px;border-radius:10px;text-decoration:none}
-.orderrow{width:100%;text-align:left;white-space:normal;justify-content:flex-start;background:#2a2340}.orderrow.here{border:2px solid var(--pink)}
-.screen{aspect-ratio:16/9;background:#000;border-radius:12px;display:grid;place-items:center;text-align:center;color:var(--mute);margin-bottom:8px}.screen b{color:var(--text);font-size:20px}
+.eps .seen{background:color-mix(in srgb,var(--pink) 28%,var(--card))}.eps .has{border-top-color:#4ade80}.eps .on{background:var(--pink)}
+.watch{background:var(--pink);color:var(--on);font-weight:600;padding:10px 14px;border-radius:calc(var(--r)*.8);text-decoration:none}
+.orderrow{width:100%;text-align:left;white-space:normal;justify-content:flex-start;background:var(--soft)}.orderrow.here{border:2px solid var(--pink)}
+.screen{aspect-ratio:16/9;background:#000;border-radius:var(--r);display:grid;place-items:center;text-align:center;color:var(--mute);margin-bottom:8px}.screen b{color:var(--text);font-size:20px}
+video{width:100%;aspect-ratio:16/9;background:#000;border-radius:var(--r)}
+.brand{width:38px;height:38px;border-radius:10px;object-fit:cover;border:2px solid var(--pink);flex:none}
+.word{font-family:var(--brandfont);font-weight:800;font-size:1.35em;letter-spacing:.04em;line-height:1.15;padding:0 .08em;color:transparent;-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 2px 0 #0009)}
+html[data-font=future] .word,html[data-font=heavy] .word,html[data-font=simple] .word{font-size:1.05em}
+html[data-name=halftone] .word{background-image:radial-gradient(circle,#0008 32%,transparent 36%),linear-gradient(180deg,#fff 15%,var(--pink) 85%);background-size:4px 4px,100% 100%}
+html[data-name=ink] .word{background-image:repeating-linear-gradient(112deg,transparent 0 3px,#0006 3px 4px),linear-gradient(180deg,#ff7468,#d4141c 55%,#8d070d);filter:drop-shadow(1px 1px 0 #fff) drop-shadow(0 3px 2px #000a)}
+html[data-name=chrome] .word{background-image:linear-gradient(180deg,#fff 10%,#c9d4ea 42%,#56627d 52%,#eef3ff 72%,#8794b3)}
+html[data-name=gold] .word{background-image:linear-gradient(180deg,#fff6bd 10%,#f7bd3f 45%,#9a5b00 55%,#ffdf7a 80%)}
+html[data-name=neon] .word{color:#fff;filter:drop-shadow(0 0 3px var(--pink)) drop-shadow(0 0 10px var(--pink))}
+html[data-name=plain] .word{color:var(--pink);filter:none}
+html[data-bg=light] .word{filter:drop-shadow(0 0 1px #000c)}
+html[data-bg=light] [style*="color:#"]{filter:brightness(.55) saturate(1.5)}
+html[data-motion=off] *,html[data-motion=off] *::before,html[data-motion=off] *::after{animation:none!important;transition:none!important}
+.hero{color:#fff}.hero .mute{color:#d6d0e6}
+.brandbox{display:flex;align-items:center;gap:10px;font-size:20px;padding:4px 4px 12px;flex:none}.brandbox .brand{width:48px;height:48px}
+.preview{display:flex;align-items:center;gap:16px;font-size:32px}.preview .brand{width:96px;height:96px;border-radius:var(--r)}
+.swatch{width:40px;height:40px;padding:0;border-radius:50%}.swatch.picked{outline:3px solid var(--text);outline-offset:2px}
+input[type=color]{width:56px;height:40px;padding:2px;margin:0}
+video,.frame{width:100%;aspect-ratio:16/9;background:#000;border-radius:var(--r)}.frame iframe{height:100%;display:block}
+code{display:block;overflow-wrap:anywhere;background:var(--soft);padding:8px;border-radius:8px}
+.watchpage aside{min-width:0}.watchpage section{min-width:0}
+html[data-name=halftone] .word{background-image:radial-gradient(circle,#0005 30%,transparent 36%),linear-gradient(180deg,#fff 15%,var(--pink) 85%);background-size:3px 3px,100% 100%}
+@media(max-width:899px){header h1{gap:6px}header h1 .brand{width:30px;height:30px;border-radius:8px}header h1 .word{font-size:1.05em}html[data-font=future] header h1 .word,html[data-font=heavy] header h1 .word{font-size:.85em}}
+@media(max-width:389px){header h1 .brand{display:none}}
+@media(min-width:900px){
+ .hero{align-items:stretch}.hero>div{display:flex;flex-wrap:wrap;align-content:flex-end;align-items:center;column-gap:8px}.hero>div>:not(button):not(a){flex-basis:100%}
+ nav{width:240px;border-right:1px solid var(--line);padding:16px 12px;gap:2px;scrollbar-width:thin}
+ nav button:hover,nav a:hover{background:var(--soft)}nav button.on,nav button.on:hover{background:var(--pink);color:var(--on)}nav a.discord:hover{background:#4752c4}
+ header{margin-left:240px;padding:14px 32px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);flex-wrap:nowrap;gap:10px}
+ header h1{display:none}header #search{max-width:560px;padding:11px 18px}
+ main{margin:0 0 0 240px;max-width:none;padding:24px max(32px,calc((100% - 1720px)/2)) 48px}
+ main h2{font-size:26px}
+ .grid{grid-template-columns:repeat(auto-fill,minmax(calc(var(--cardw)*1.2),1fr));gap:18px}
+ .strip{grid-auto-columns:calc(var(--cardw)*1.2);gap:16px;padding:6px 2px 10px;scrollbar-width:thin}
+ .tile .card{transition:transform .15s,box-shadow .15s}.tile .card:hover{transform:translateY(-4px);box-shadow:0 10px 24px #0007,0 0 0 2px var(--pink)}
+ .hero{min-height:420px;border:1px solid var(--line)}.hero>div{padding:40px 36px 32px;background:linear-gradient(90deg,#0d0a16f2 25%,#0d0a1699 55%,transparent 85%)}.hero h2{font-size:38px}.hero p{padding-right:35%}
+ .box{padding:16px}
+ input:not([type=checkbox]):not([type=color]):not([type=number]),textarea{max-width:760px}
+}
+@media(min-width:1200px){
+ .watchpage{display:grid;grid-template-columns:minmax(0,2fr) minmax(320px,1fr);gap:20px;align-items:start}
+ .watchpage aside>.box:first-child{margin-top:0}.watchpage aside .eps{max-height:52vh;overflow-y:auto}
+}
 </style>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <header>
@@ -122,6 +172,7 @@ header #search{order:5;min-width:0}#random{order:6}#aura{order:7}
 <main id="app"></main>
 
 <script>
+const LOGO = "data:image/jpeg;base64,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";
 const API = "https://graphql.anilist.co";
 const DISCORD = "https://discord.gg/QECXjeUQS";
 // Paste your report relay address between the quotes to send reports straight to your staff channel.
@@ -141,10 +192,10 @@ const PATHS = {
   ghost:"M5 21V10a7 7 0 0114 0v11l-3-2-2 2-2-2-2 2-2-2z",sword:"M20 3l-1 5-9 9-3-3 9-9zM5 13l6 6M7 17l-4 4",flame:"M12 2c1 6 7 7 7 13a7 7 0 01-14 0c0-4 3-5 3-8 2 1 3 3 3 4 2-2 2-6 1-9z",gem:"M7 4h10l4 6-9 11-9-11z",crown:"M3 8l5 4 4-8 4 8 5-4-2 12H5z"
 };
 const icon = (n, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[n]}"/></svg>`;
-const MENU = [["",[["home","Home","home"],["community","Community","chat"],["chat","Live Chat","bolt"],["all","All Anime","grid"],["videos","Watch Videos","play"],["addvideo","Add anime","plus"],["schedule","Schedule","cal"],["list","Your List","list"]]],
-  ["You",[["account","Sign in","user"],["zone","My Zone","user"],["continue","Continue watching","play"],["favorites","Favorites","heart"],["importer","Import AniList / MAL","down"]]],
+const MENU = [["",[["home","Home","home"],["community","Community","chat"],["chat","Live Chat","bolt"],["all","All Anime","grid"],["library","Library","list"],["videos","Watch Videos","play"],["addvideo","Add anime","plus"],["schedule","Schedule","cal"],["list","Your List","list"]]],
+  ["You",[["account","Sign in","user"],["appearance","Appearance","gem"],["zone","My Zone","user"],["continue","Continue watching","play"],["favorites","Favorites","heart"],["importer","Import AniList / MAL","down"]]],
   ["Explore",[["trending","Trending","trend"],["popular","Popular","star"],["season","This season","flame"],["movies","Movies","film"],["tv","TV series","tv"],["upcoming","Upcoming","clock"],["completed","Completed","check"]]],
-  ["More",[["ranks","Leaderboard","trophy"],["ladder","Ranks","shield"],["store","Aura Store","bag"],["help","How to use","help"],["report","Report a problem","flag"]]]];
+  ["More",[["ranks","Leaderboard","trophy"],["ladder","Ranks","shield"],["store","Aura Store","bag"],["help","How to use","help"],["report","Report a problem","flag"],["admin","Anime Admin","shield"]]]];
 const BROWSE = {trending:["Trending","/top/anime?filter=airing"],popular:["Popular","/top/anime?filter=bypopularity"],season:["This season","/seasons/now"],movies:["Movies","/top/anime?type=movie"],tv:["TV series","/top/anime?type=tv"],completed:["Completed","/anime?status=complete&order_by=popularity&sort=asc"]};
 const GENRES = [["All",""],...["Action","Adventure","Comedy","Drama","Fantasy","Romance","Sci-Fi","Slice of Life","Sports"].map(g => [g,g])];
 const CHANNELS = {general:["General","Anything anime."],spoilers:["Spoilers","Spoilers allowed. Enter at your own risk."],recommend:["Recommendations","Ask for and share what to watch."],help:["Help","Questions about Animeow."]};
@@ -387,33 +438,10 @@ const topSign = () => document.getElementById("topsign").textContent = session ?
 const setSession = x => { session = x; store("animeow-session", x); topSign(); };
 async function api(path, opts = {}) {
   if (session && session.expires < Date.now() + 60000) await refresh();
-  const res = await fetch(BASE + path, {...opts, headers:{apikey:SUPABASE_KEY, "Content-Type":"application/json", ...(session && {Authorization:"Bearer " + session.access}), ...opts.headers}});
+  const res = await fetch(BASE + path, {signal:AbortSignal.timeout(15000), ...opts, headers:{apikey:SUPABASE_KEY, "Content-Type":"application/json", ...(session && {Authorization:"Bearer " + session.access}), ...opts.headers}});
   const text = await res.text(); let data = null; try { data = JSON.parse(text); } catch(e) {}
   if (!res.ok) throw Object.assign(Error(data?.message || data?.msg || res.status), {status:res.status});
   return data;
-}
-
-// Anime episode catalogue cache. Uses only the existing anime_catalog and episodes tables.
-async function cacheAnimeEpisodes(anilistId, animeTitle, total, episodeNames) {
-  if (!online || !total) return;
-  const query = `/rest/v1/episodes?select=episode_number,title&anilist_id=eq.${encodeURIComponent(anilistId)}&order=episode_number.asc`;
-  const saved = await api(query);
-  (saved || []).forEach(row => {
-    const n = Number(row.episode_number);
-    if (n > 0 && row.title && /^Episode \d+$/i.test(episodeNames[n] || "")) episodeNames[n] = row.title;
-  });
-  await api("/rest/v1/anime_catalog?on_conflict=anilist_id", {
-    method:"POST", headers:{Prefer:"resolution=merge-duplicates,return=minimal"},
-    body:JSON.stringify({anilist_id:anilistId, title:animeTitle, total_episodes:total, updated_at:new Date().toISOString()})
-  });
-  // Chunk writes to avoid oversized requests. The SQL setup adds the required unique key.
-  for (let start=1; start<=total; start+=250) {
-    const rows=[];
-    for (let n=start; n<Math.min(total+1,start+250); n++) rows.push({anilist_id:anilistId, episode_number:n, title:episodeNames[n] || `Episode ${n}`});
-    await api("/rest/v1/episodes?on_conflict=anilist_id,episode_number", {
-      method:"POST", headers:{Prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify(rows)
-    });
-  }
 }
 let refreshing;
 function refresh() {
@@ -453,7 +481,251 @@ async function published() {
 }
 const merged = list => { const all = new Map(); list.forEach(v => { const old = all.get(vkey(v)); if (!old || v.yt || !old.yt) all.set(vkey(v), v); }); return [...all.values()]; };
 
+// Automatic episode library (filled by the database, see supabase/setup.sql)
+const isAdmin = async () => online && session ? api("/rest/v1/admins?select=user_id").then(r => r.length > 0).catch(() => false) : false;
+const appId = row => row.mal_id || OFFSET + row.id;
+const backend = id => api("/rest/v1/rpc/add_anime", {method:"POST", signal:AbortSignal.timeout(20000), body:JSON.stringify({anime_id:id})});
+const backendError = e => e.status === 404 ? "The database isn't set up yet. Run setup.sql in Supabase." : e.status === 401 || e.status === 403 ? "Only a signed-in admin can do this." : e.status === 400 ? e.message : "The server didn't answer in time. Please try again.";
+async function libraryFind(id) {
+  if (!online) return null;
+  try { return (await api(`/rest/v1/ani_anime?select=*&${id >= OFFSET ? "id=eq." + (id - OFFSET) : "mal_id=eq." + id}&limit=1`))[0] || null; }
+  catch(e) { return null; } // database unreachable: the page falls back to AniList
+}
+const fromRow = r => ({id:r.id, idMal:r.mal_id, title:{english:r.title, romaji:r.title_romaji}, synonyms:r.synonyms, coverImage:{large:r.cover, extraLarge:r.cover}, bannerImage:r.banner, averageScore:r.score, format:r.format, status:r.status, episodes:r.total_episodes, genres:r.genres, description:r.description,
+  nextAiringEpisode:r.next_airing_at ? {episode:r.next_episode, airingAt:Date.parse(r.next_airing_at) / 1000} : null, trailer:r.extra?.trailer, externalLinks:r.extra?.links, streamingEpisodes:r.extra?.streaming, relations:{edges:r.extra?.relations || []}});
+function detectSource(link) {
+  const text = String(link).trim(), yt = ytId(text);
+  if (yt) return {kind:"youtube", url:yt};
+  const found = text.match(/^https:\/\/[^\s"<>]+\.(mp4|webm|m3u8)(\?[^\s"<>]*)?$/i);
+  return found && text.length <= 1000 ? {kind:found[1].toLowerCase() === "m3u8" ? "hls" : "file", url:text} : null;
+}
+const addSources = rows => api("/rest/v1/ani_sources", {method:"POST", headers:{Prefer:"return=minimal"}, body:JSON.stringify(rows)});
+function detectServer(link) {
+  const text = String(link).trim(), list = text.match(/^https:\/\/(?:www\.|m\.)?youtube\.com\/[^\s]*[?&]list=((?:PL|UU|OL|FL)[\w-]{10,60})(?:&|$)/);
+  if (list) return {kind:"playlist", url:list[1]};
+  return text.length <= 1000 && /\{n{1,4}\}/.test(text) && /^https:\/\/[^\s"<>\/]+\/[^\s"<>]*\.(mp4|webm|m3u8)(\?[^\s"<>]*)?$/i.test(text) ? {kind:"pattern", url:text} : null;
+}
+function fromServer(s, n) {
+  if (n < s.first_ep || n > s.last_ep) return null;
+  const num = s.start_at + n - s.first_ep;
+  if (s.kind === "playlist") return num >= 1 && num <= 200 ? {kind:"playlist", url:s.url, index:num - 1, label:s.label} : null;
+  const found = detectSource(String(s.url).replace(/\{(n{1,4})\}/g, (_, w) => String(num).padStart(w.length, "0")));
+  return found && {...found, label:s.label};
+}
+let ytLoad;
+const youtubeApi = () => ytLoad ||= new Promise((ok, no) => {
+  if (window.YT?.Player) return ok();
+  window.onYouTubeIframeAPIReady = ok;
+  const el = document.createElement("script"); el.src = "https://www.youtube.com/iframe_api";
+  el.onerror = () => { ytLoad = null; el.remove(); no(); }; document.head.append(el);
+});
+const sourceError = e => e.status === 409 ? "One of these links is already attached, or an episode doesn't exist." : e.status === 401 || e.status === 403 ? "Only a signed-in admin can do this." : "Couldn't save. Please try again.";
+const LICENSE = '<input class="lic" maxlength="300" placeholder="Permission: e.g. my own work, or licence from …"><label class="row"><input class="own" type="checkbox" style="width:auto"> I have the right to show this video here</label>';
+let hlsLoad;
+function playSource(box, src, episode, fallback) {
+  box.hls?.destroy(); box.hls = null;
+  const ticket = box.ticket = (box.ticket || 0) + 1;
+  const gone = () => {
+    if (box.ticket !== ticket) return;
+    box.innerHTML = `<div class="screen"><div><b>Episode unavailable</b><br>Episode ${episode}</div></div>`;
+    if (fallback) setTimeout(() => { if (box.ticket === ticket && box.isConnected) fallback(); }, 0);
+  };
+  if (!src) return gone();
+  if (src.kind === "youtube" && /^[\w-]{11}$/.test(src.url)) return box.innerHTML = `<iframe src="https://www.youtube.com/embed/${src.url}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Episode ${episode}"></iframe>`;
+  if (src.kind === "playlist") {
+    box.innerHTML = '<div class="frame"><div></div></div>';
+    const frame = box.firstChild, bad = () => { if (frame.isConnected) gone(); };
+    youtubeApi().then(() => {
+      if (!frame.isConnected) return;
+      new YT.Player(frame.firstChild, {width:"100%", height:"100%", host:"https://www.youtube-nocookie.com", playerVars:{playsinline:1}, events:{
+        onReady:e => e.target.cuePlaylist({listType:"playlist", list:src.url, index:src.index}),
+        onStateChange:e => { if (e.data === 5) { const all = e.target.getPlaylist(); if (!all || src.index >= all.length) bad(); } },
+        onError:bad}});
+    }).catch(bad);
+    return;
+  }
+  if (!["file","hls"].includes(src.kind) || !String(src.url).startsWith("https://")) return gone();
+  box.innerHTML = '<video controls playsinline preload="metadata"></video>';
+  const video = box.firstChild;
+  video.onerror = () => { if (video.isConnected) gone(); };
+  if (src.kind === "file" || video.canPlayType("application/vnd.apple.mpegurl")) return video.src = src.url;
+  hlsLoad ||= new Promise((ok, no) => { const el = document.createElement("script"); el.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"; el.onload = ok; el.onerror = () => { hlsLoad = null; el.remove(); no(); }; document.head.append(el); });
+  hlsLoad.then(() => {
+    if (!video.isConnected) return;
+    if (!window.Hls?.isSupported()) return gone();
+    const hls = box.hls = new Hls(); hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) { hls.destroy(); if (video.isConnected) gone(); } });
+    hls.loadSource(src.url); hls.attachMedia(video);
+  }).catch(() => { if (video.isConnected) gone(); });
+}
+
+// Appearance (saved on this device)
+const LOOK = {
+  accent:["#ff6fae","#e5383b","#ff8a00","#facc15","#4ade80","#22d3ee","#60a5fa","#a78bfa"],
+  bg:["Background",{midnight:"Midnight",black:"Pure black",crimson:"Crimson",slate:"Ocean slate",light:"Light"}],
+  name:["Name texture",{halftone:"Manga dots",ink:"Crimson ink",chrome:"Chrome",gold:"Gold",neon:"Neon",plain:"Plain"}],
+  font:["Name font",{manga:"Manga",heavy:"Heavy",future:"Future",simple:"Simple"}],
+  cards:["Poster size",{small:"Small",medium:"Medium",large:"Large"}],
+  corners:["Corners",{sharp:"Sharp",soft:"Soft",round:"Round"}],
+  motion:["Animations",{on:"On",off:"Off"}]
+};
+const DEFAULT_LOOK = {accent:"#ff6fae", bg:"midnight", name:"halftone", font:"manga", cards:"medium", corners:"soft", motion:"on"};
+function readLook() {
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem("animeow-look")) || {}; } catch(e) {}
+  const look = {...DEFAULT_LOOK};
+  if (/^#[0-9a-f]{6}$/i.test(saved.accent)) look.accent = saved.accent;
+  Object.keys(look).forEach(k => { if (k !== "accent" && Object.hasOwn(LOOK[k][1], saved[k])) look[k] = saved[k]; });
+  return look;
+}
+let look = readLook();
+function applyLook() {
+  const root = document.documentElement;
+  Object.entries(look).forEach(([k,v]) => { if (k !== "accent") root.dataset[k] = v; });
+  root.style.setProperty("--pink", look.accent);
+  const [r,g,b] = [1,3,5].map(i => parseInt(look.accent.slice(i, i + 2), 16));
+  root.style.setProperty("--on", r * .299 + g * .587 + b * .114 > 140 ? "#17090f" : "#ffffff");
+}
+const setLook = (key, value) => { look = {...look, [key]:value}; applyLook(); try { localStorage.setItem("animeow-look", JSON.stringify(look)); } catch(e) {} };
+applyLook();
+
 const render = {
+  appearance() {
+    ++view;
+    app.innerHTML = `<h2>Appearance</h2><div class="box preview"><img class="brand" src="${LOGO}" alt=""><span class="word">Animeow</span></div>
+    <div class="box"><b>Accent colour</b><div class="row">${LOOK.accent.map(c => `<button class="swatch ${look.accent === c ? "picked" : ""}" data-look="accent" data-value="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join("")}<input id="anycolor" type="color" value="${look.accent}" aria-label="Any colour"></div></div>
+    ${Object.entries(LOOK).filter(([k]) => k !== "accent").map(([k,[label,options]]) => `<div class="box"><b>${label}</b><div class="row">${Object.entries(options).map(([v,n]) => `<button data-look="${k}" data-value="${v}" class="${look[k] === v ? "on" : ""}">${n}</button>`).join("")}</div></div>`).join("")}
+    <button id="resetlook">Reset to default</button>`;
+    app.querySelectorAll("[data-look]").forEach(b => b.onclick = () => { const y = scrollY; setLook(b.dataset.look, b.dataset.value); render.appearance(); scrollTo(0, y); });
+    $("#anycolor").oninput = e => setLook("accent", e.target.value);
+    $("#resetlook").onclick = () => { Object.entries(DEFAULT_LOOK).forEach(([k,v]) => setLook(k, v)); render.appearance(); };
+  },
+  async library(page = 1, q = "") {
+    const mine = ++view;
+    if (!online) return app.innerHTML = '<h2>Library</h2><div class="box">The episode library needs the database. The website owner has not connected it yet.</div>';
+    app.innerHTML = `<h2>Library</h2><form id="libform" class="row"><input id="libq" type="search" placeholder="Search the library" value="${esc(q)}"><button class="main">Search</button></form><div id="out"><p>Loading…</p></div>`;
+    $("#libform").onsubmit = e => { e.preventDefault(); render.library(1, $("#libq").value.trim()); };
+    try {
+      const term = q.replace(/[*%(),\\]/g, " ").trim();
+      const rows = await api(`/rest/v1/ani_anime?select=id,mal_id,title,cover,released_episodes&order=title.asc,id.asc&limit=31&offset=${(page - 1) * 30}${term ? "&title=ilike." + encodeURIComponent("*" + term + "*") : ""}`);
+      if (mine !== view) return;
+      $("#out").innerHTML = `<div class="grid">${rows.slice(0,30).map(r => card({mal_id:appId(r), title:r.title, img:r.cover, status:r.released_episodes + " episodes"})).join("") || "<p>Nothing in the library yet.</p>"}</div><div class="row"><button id="back" ${page <= 1 ? "disabled" : ""}>Previous</button><span>Page ${page}</span><button id="fwd" ${rows.length > 30 ? "" : "disabled"}>Next</button></div>`;
+      $("#back").onclick = () => render.library(page - 1, q); $("#fwd").onclick = () => render.library(page + 1, q);
+    } catch(e) {
+      if (mine !== view) return;
+      $("#out").innerHTML = '<p>Couldn\'t load the library.</p><button class="main" id="retry">Try again</button>'; $("#retry").onclick = () => render.library(page, q);
+    }
+  },
+  async admin(page = 1) {
+    const mine = ++view;
+    if (!online) return app.innerHTML = '<h2>Anime Admin</h2><div class="box">Connect the database first (see the setup guide).</div>';
+    if (!session) return app.innerHTML = '<h2>Anime Admin</h2><div class="box">Sign in with the admin account.<br><button class="main" data-page="account">Sign in</button></div>';
+    app.innerHTML = "<h2>Anime Admin</h2><p>Checking…</p>";
+    const ok = await isAdmin(); if (mine !== view) return;
+    if (!ok) return app.innerHTML = '<h2>Anime Admin</h2><div class="box">This account is not an admin yet.<p class="mute">In Supabase, open SQL Editor and run this line with your email:</p><code>insert into public.admins select id from auth.users where email = &#39;YOUR_EMAIL_HERE&#39;;</code></div>';
+    app.innerHTML = `<h2>Anime Admin</h2><div class="box"><b>Add many at once</b><p class="mute">Adds the next 50 popular anime that are not in your library. Keep this page open (about 3 minutes).</p><button class="main" id="many">Add 50 popular anime</button></div><div class="box"><b>Add an anime once</b><p class="mute">All released episodes are created automatically.</p><form id="find" class="row"><input id="findq" type="search" placeholder="Search AniList" maxlength="80"><button class="main">Search</button></form><div id="found"></div></div><p id="adminmsg" role="status"></p><div id="bulk"></div><h3>Library</h3><div id="lib"><p>Loading…</p></div>`;
+    const say = t => { const el = $("#adminmsg"); if (el) el.textContent = t; };
+    const run = async (button, id) => {
+      button.disabled = true; say("Working… long series can take a minute.");
+      try { const r = await backend(id); if (mine !== view) return; say(`Done. ${r.released} episodes in the library (${r.created} new).`); list(); }
+      catch(e) { say(backendError(e)); }
+      button.disabled = false;
+    };
+    $("#many").onclick = async e => {
+      const button = e.target, wait = ms => new Promise(r => setTimeout(r, ms)); button.disabled = true;
+      let added = 0, failed = 0;
+      try {
+        const todo = [];
+        for (let p = 1; p <= 20 && todo.length < 50; p++) {
+          say("Finding anime…");
+          const ids = (await gql(`query($p:Int){Page(page:$p,perPage:50){media(type:ANIME,sort:POPULARITY_DESC,isAdult:false){id}}}`, {p})).Page.media.map(x => Number(x.id));
+          if (!ids.length) break;
+          const have = new Set((await api(`/rest/v1/ani_anime?select=id&id=in.(${ids.join(",")})`)).map(r => r.id));
+          todo.push(...ids.filter(x => !have.has(x)));
+        }
+        for (const id of todo.slice(0,50)) {
+          if (mine !== view) return;
+          say(`Adding ${added + failed + 1} of ${Math.min(50, todo.length)}…`);
+          try { await backend(id); added++; }
+          catch(err) {
+            if ([401,403,404].includes(err.status) && !/AniList/.test(err.message)) throw err;
+            if (/busy/.test(err.message)) { say("AniList asked us to slow down. Waiting a minute…"); await wait(60000); try { await backend(id); added++; } catch(x) { failed++; } }
+            else failed++;
+          }
+          await wait(2500);
+        }
+        if (mine !== view) return;
+        say(`Done. ${added} added${failed ? `, ${failed} could not be added` : ""}.`); list();
+      } catch(err) { say(backendError(err)); }
+      button.disabled = false;
+    };
+    $("#find").onsubmit = async e => {
+      e.preventDefault(); const q = $("#findq").value.trim(), out = $("#found"); if (!q) return;
+      out.textContent = "Searching…";
+      try {
+        const found = (await gql(`query($q:String){Page(perPage:10){media(search:$q,type:ANIME,isAdult:false){id title{romaji english} format startDate{year} coverImage{large}}}}`, {q})).Page.media;
+        if (mine !== view) return;
+        out.innerHTML = found.map(m => `<div class="box rank"><img src="${esc(m.coverImage.large)}" alt="" width="40"><span style="flex:1">${esc(nameOf(m))}<br><span class="mute">${FORMAT[m.format] || ""} ${m.startDate?.year || ""}</span></span><button class="main" data-add="${Number(m.id)}">Add</button></div>`).join("") || "Nothing found.";
+        out.querySelectorAll("[data-add]").forEach(b => b.onclick = () => run(b, Number(b.dataset.add)));
+      } catch(err) { out.textContent = why(err); }
+    };
+    const bulk = row => {
+      $("#bulk").innerHTML = `<form class="box" id="sform"><b>Server for many episodes: ${esc(row.title)}</b><p class="mute">Paste a YouTube playlist link (official channel or your own), or your own file link with {n} where the number goes, for example https://your-storage.com/show/ep{n}.mp4 ({nnn} gives 001).</p><input id="slink" placeholder="Playlist or {n} file link"><input id="sname" maxlength="40" placeholder="Server name, e.g. Main"><label>First episode <input id="sfrom" type="number" min="1" max="5000" value="1"></label><label>Last episode (empty = all, including new ones)<input id="sto" type="number" min="1" max="5000"></label><label>Video or file number used for the first episode<input id="sstart" type="number" min="0" value="1"></label>${LICENSE}<button class="main">Add server</button><p id="smsg" role="status"></p><div id="slist"></div></form><form class="box" id="bform"><b>Attach videos: ${esc(row.title)}</b><p class="mute">One per line: episode number, a space, then the link. YouTube, .mp4, .webm or .m3u8. Episodes 1 – ${row.released_episodes}.</p><textarea id="lines" rows="6" placeholder="1 https://your-storage.example/ep1.mp4"></textarea><input id="blabel" maxlength="40" placeholder="Source name (optional)">${LICENSE}<button class="main">Attach</button><p id="bmsg" role="status"></p></form>`;
+      $("#sform").scrollIntoView();
+      const smsg = t => { const el = $("#smsg"); if (el) el.textContent = t; };
+      const servers = async () => {
+        try {
+          const found = await api(`/rest/v1/ani_servers?select=id,kind,url,label,first_ep,last_ep&anime_id=eq.${Number(row.id)}&order=id.asc`);
+          if (mine !== view || !$("#slist")) return;
+          $("#slist").innerHTML = found.map(x => `<div class="row"><span style="flex:1">${esc(x.label)} <span class="mute">${x.kind === "playlist" ? "YouTube playlist" : "File link"}, episodes ${Number(x.first_ep)} – ${x.last_ep >= 5000 ? "latest" : Number(x.last_ep)}</span></span><button type="button" data-drop="${Number(x.id)}">Remove</button></div>`).join("");
+          $("#slist").querySelectorAll("[data-drop]").forEach(b => b.onclick = async () => { if (!confirm("Remove this server?")) return; try { await api("/rest/v1/ani_servers?id=eq." + b.dataset.drop, {method:"DELETE"}); servers(); } catch(e) { smsg("Couldn't remove it."); } });
+        } catch(e) { smsg("Couldn't load servers."); }
+      };
+      servers();
+      $("#sform").onsubmit = async e => {
+        e.preventDefault();
+        const found = detectServer($("#slink").value), note = $("#sform .lic").value.trim();
+        const first = Math.floor($("#sfrom").value) || 1, last = Math.floor($("#sto").value) || 5000, start = $("#sstart").value === "" ? 1 : Math.floor($("#sstart").value);
+        if (!found) return smsg("Use a YouTube playlist link, or an https .mp4, .webm or .m3u8 link containing {n}.");
+        if (first < 1 || last < first || last > 5000 || start < 0 || (found.kind === "playlist" && (start < 1 || start > 200))) return smsg("Check the episode numbers.");
+        if (note.length < 3 || !$("#sform .own").checked) return smsg("Write the permission note and tick the box.");
+        try {
+          await api("/rest/v1/ani_servers", {method:"POST", headers:{Prefer:"return=minimal"}, body:JSON.stringify({anime_id:row.id, ...found, label:$("#sname").value.trim() || "Server", first_ep:first, last_ep:last, start_at:start, license_note:note})});
+          $("#slink").value = ""; smsg(found.kind === "playlist" && Math.min(last, row.released_episodes) - first + start > 200 ? "Added. A playlist covers 200 videos at most, so add another one for later episodes." : "Server added."); servers();
+        } catch(err) { smsg(err.status === 409 ? "That server is already added." : sourceError(err)); }
+      };
+      $("#bform").onsubmit = async e => {
+        e.preventDefault();
+        const tell = t => { const el = $("#bmsg"); if (el) el.textContent = t; };
+        const note = $("#bform .lic").value.trim(), label = $("#blabel").value.trim() || "Main", rows = [];
+        if (note.length < 3 || !$("#bform .own").checked) return tell("Write the permission note and tick the box.");
+        for (const line of $("#lines").value.split("\n").map(x => x.trim()).filter(Boolean)) {
+          const parts = line.match(/^(\d+)\s+(\S+)$/), src = parts && detectSource(parts[2]), n = Number(parts?.[1]);
+          if (!src || n < 1 || n > row.released_episodes) return tell("Check this line: " + line);
+          rows.push({anime_id:row.id, number:n, ...src, label, license_note:note});
+        }
+        if (!rows.length) return tell("Paste at least one line.");
+        try { await addSources(rows); $("#lines").value = ""; tell(`${rows.length} video(s) attached.`); } catch(err) { tell(sourceError(err)); }
+      };
+    };
+    const list = async () => {
+      try {
+        const rows = await api(`/rest/v1/ani_anime?select=id,mal_id,title,released_episodes,status,synced_at,sync_error&order=title.asc,id.asc&limit=21&offset=${(page - 1) * 20}`);
+        if (mine !== view) return;
+        $("#lib").innerHTML = rows.slice(0,20).map((r,i) => `<div class="box"><b>${esc(r.title)}</b><br><span class="mute">${r.released_episodes} episodes · ${esc(STATE[r.status] || "")} · updated ${esc(new Date(r.synced_at).toLocaleString([], {dateStyle:"medium", timeStyle:"short"}))}</span>${r.sync_error ? `<p>Last update failed: ${esc(r.sync_error)}</p>` : ""}<div class="row"><button data-id="${appId(r)}">Open</button><button data-sync="${i}">Update now</button><button data-bulk="${i}">Servers and videos</button><button data-remove="${i}">Remove</button></div></div>`).join("") || "<p>No anime yet.</p>";
+        $("#lib").insertAdjacentHTML("beforeend", `<div class="row"><button id="back" ${page <= 1 ? "disabled" : ""}>Previous</button><button id="fwd" ${rows.length > 20 ? "" : "disabled"}>Next</button></div>`);
+        $("#back").onclick = () => render.admin(page - 1); $("#fwd").onclick = () => render.admin(page + 1);
+        rows.forEach((r,i) => seen[appId(r)] ||= {title:r.title, img:NOIMG});
+        app.querySelectorAll("[data-sync]").forEach(b => b.onclick = () => run(b, rows[b.dataset.sync].id));
+        app.querySelectorAll("[data-bulk]").forEach(b => b.onclick = () => bulk(rows[b.dataset.bulk]));
+        app.querySelectorAll("[data-remove]").forEach(b => b.onclick = async () => {
+          const r = rows[b.dataset.remove];
+          if (!confirm(`Remove ${r.title}? Its episodes and attached videos will be deleted.`)) return;
+          try { const gone = await api("/rest/v1/ani_anime?id=eq." + Number(r.id), {method:"DELETE", headers:{Prefer:"return=representation"}}); if (!gone?.length) throw Error(); $("#bulk").innerHTML = ""; say("Removed."); list(); }
+          catch(e) { say("Couldn't remove it."); }
+        });
+      } catch(e) { if (mine === view) $("#lib").innerHTML = "<p>Couldn't load the library. Run setup.sql in Supabase first.</p>"; }
+    };
+    list();
+  },
   async account() {
     const mine = ++view;
     if (!online) return app.innerHTML = `<h2>Sign in</h2><div class="box">Sign-in isn't switched on yet. The website owner needs to connect a database first.</div>`;
@@ -468,6 +740,15 @@ const render = {
     if (mine !== view) return;
     const list = PROVIDERS.filter(([k]) => on?.[k]);
     app.innerHTML = `<h2>Sign up or sign in</h2><div class="box">${authNote ? `<p>${authNote}</p>` : ""}${list.map(([k,n]) => `<button class="main" data-login="${k}" style="display:block;width:100%;margin:8px 0">Continue with ${n}</button>`).join("") || "<p>No sign-in methods are available right now. Please try again later.</p>"}<p class="mute">Your first sign-in creates your account.</p></div>`;
+    app.insertAdjacentHTML("beforeend", '<form class="box" id="mail"><b>Sign in with email</b><input id="email" type="email" required placeholder="Email" autocomplete="email"><input id="pass" type="password" required placeholder="Password" autocomplete="current-password"><button class="main">Sign in</button><p id="mailmsg" role="status"></p></form>');
+    $("#mail").onsubmit = async e => {
+      e.preventDefault(); $("#mailmsg").textContent = "Signing in…";
+      try {
+        const r = await api("/auth/v1/token?grant_type=password", {method:"POST", body:JSON.stringify({email:$("#email").value.trim(), password:$("#pass").value})});
+        setSession({access:r.access_token, refresh:r.refresh_token, expires:Date.now() + Number(r.expires_in || 3600) * 1000, id:r.user?.id, name:String(r.user?.user_metadata?.name || r.user?.email?.split("@")[0] || "Member").slice(0,20)});
+        if (mine === view) render.account();
+      } catch(err) { if (mine === view) $("#mailmsg").textContent = err.status === 400 ? "Wrong email or password." : "Couldn't sign in. Please try again."; }
+    };
     app.querySelectorAll("[data-login]").forEach(b => b.onclick = () => {
       store("animeow-pending", Date.now());
       location.href = BASE + "/auth/v1/authorize?provider=" + b.dataset.login + "&redirect_to=" + encodeURIComponent(location.origin + location.pathname);
@@ -621,6 +902,7 @@ const render = {
     ${part("Add anime to your list", ["Search an anime or browse All Anime.", "Tap the + button in the corner of its picture. It is saved as Plan to watch.", "Tap the tick to change the status or remove it."])}
     ${part("Bring your AniList or MyAnimeList", ["Open the menu and choose Import AniList / MAL.", "For AniList, type your username. For MyAnimeList, upload your export file.", "Open Your List."])}
     ${part("Add anime", ["Open Add anime and search AniList, or type the name.", "A YouTube link is optional.", online ? "Sign in, then tap Add for everyone." : "Save a draft. The owner publishes it with the Copy button and GitHub."])}
+    ${part("Episode library", ["The admin adds an anime once in Anime Admin. All released episodes are created automatically.", "The admin attaches videos they have the right to show: one link per episode, or one server (YouTube playlist or numbered file link) for many episodes.", "If one server fails, the next one is tried.", "Episodes without a video show Episode unavailable."])}
     ${part("Earn and spend aura", ["Anime comment: 10. Community comment: 15. Community post: 50.", "Watch timer: 1 aura per minute. Daily bonus: 20.", "Spend aura in the Aura Store on decorations and titles."])}
     ${part("Report a problem", ["Take a screenshot on your phone, usually Power and Volume down together.", "Open Report a problem, choose a reason and attach the screenshot.", "Send it to the staff."])}
     <p class="mute">Your list, posts, chat and aura are saved only in this browser. Anime information comes from AniList.</p>`;
@@ -930,19 +1212,20 @@ async function watchOrder(start) {
   return {main:sort(main), extra:sort(extra), more};
 }
 
-async function detail(id) {
+async function detail(id, wanted) {
   current = "detail"; stopWatch(); const mine = ++view;
   const early = seen[id] || me().list[id];
   app.innerHTML = `${early ? `<h2>${esc(early.title)}</h2><img src="${esc(early.img)}" alt="" width="160">` : ""}<p>Loading episodes…</p>`; scrollTo(0,0);
-  let m;
-  try {
+  const lib = await libraryFind(id); if (mine !== view) return;
+  let m = lib && fromRow(lib);
+  if (!m) try {
     const by = id >= OFFSET ? "id" : "idMal";
     m = (await gql(`query($id:Int){Media(${by}:$id,type:ANIME){${FIELDS} synonyms isAdult description(asHtml:false) trailer{id site} externalLinks{url site type} streamingEpisodes{title url site} nextAiringEpisode{episode airingAt} relations{edges{relationType(version:2) node{id type}}}}}`, {id:id >= OFFSET ? id - OFFSET : id})).Media;
     if (m.isAdult) throw Error("hidden");
   } catch(e) {
     if (mine !== view) return;
     app.innerHTML = `<p>${e.status === 404 ? "This anime wasn't found on AniList." : why(e)}</p><button class="main" id="retry">Try again</button> <button data-page="home">Home</button>`;
-    $("#retry").onclick = () => detail(id);
+    $("#retry").onclick = () => detail(id, wanted);
     return;
   }
   if (mine !== view) return;
@@ -956,21 +1239,32 @@ async function detail(id) {
   (m.streamingEpisodes || []).forEach(e => { const n = Number(e.title?.match(/Episode\s+(\d+)\b(?!\.)/i)?.[1]); if (n) { names_by_ep[n] ||= e.title; if (safe(e)) official[n] ||= e; } });
   const next = m.nextAiringEpisode;
   // episodes already released
-  const total = Math.min(5000, next ? next.episode - 1 : m.status === "NOT_YET_RELEASED" ? 0 : m.episodes || Math.max(0, ...Object.keys(names_by_ep).map(Number)));
-  // Fill missing display titles with neutral episode numbers, then sync to Supabase when configured.
-  for (let n=1; n<=total; n++) names_by_ep[n] ||= `Episode ${n}`;
-  if (online && total) {
-    try { await cacheAnimeEpisodes(id, a.title, total, names_by_ep); }
-    catch (e) { console.warn("Animeow episode database sync failed:", e); }
-  }
-  let current_ep = total ? Math.min(total, (me().list[id]?.eps || 0) + 1) : 0, videos = {};
+  const total = lib ? lib.released_episodes : Math.min(5000, next ? next.episode - 1 : m.status === "NOT_YET_RELEASED" ? 0 : m.episodes || Math.max(0, ...Object.keys(names_by_ep).map(Number)));
+  let current_ep = total ? Math.max(1, Math.min(total, wanted || (me().list[id]?.eps || 0) + 1)) : 0, videos = {};
+  const admin = await isAdmin(); if (mine !== view) return;
+  let servers = [];
+  const aired = {}, sources = {}, ready = new Set(), loading = {};
+  // library episodes and their videos are fetched 100 at a time
+  const loadRange = i => loading[i] ||= (async () => {
+    const q = `anime_id=eq.${lib.id}&number=gte.${i * 100 + 1}&number=lte.${i * 100 + 100}`;
+    const [eps, src, srv] = await Promise.all([api(`/rest/v1/ani_episodes?select=number,title,aired_at&${q}&order=number.asc`), api(`/rest/v1/ani_sources?select=id,number,kind,url,label&${q}&order=id.asc&limit=1000`), api(`/rest/v1/ani_servers?select=id,kind,url,label,first_ep,last_ep,start_at&anime_id=eq.${lib.id}&order=id.asc`)]);
+    servers = srv || [];
+    eps.forEach(e => { if (e.title) names_by_ep[e.number] = `Episode ${e.number} - ${e.title}`; aired[e.number] = e.aired_at; });
+    for (let n = i * 100 + 1; n <= i * 100 + 100; n++) delete sources[n];
+    src.forEach(x => (sources[x.number] ||= []).push(x));
+    ready.add(i);
+  })().finally(() => delete loading[i]);
   const wait = next ? Math.max(0, next.airingAt * 1000 - Date.now()) : 0;
   app.innerHTML = `<h2>${esc(a.title)}</h2>
+  <div class="watchpage"><section>
   <div id="player"></div>
-  ${total ? `<div class="row"><button id="prevep">Previous</button><button id="nextep" class="main">Next episode</button><button id="mark">Mark watched</button></div><div class="box" id="source"></div>
-  <div class="box"><h3>Episodes <span class="mute">${total} released</span></h3><div class="row"><select id="range" aria-label="Episode range">${Array.from({length:Math.ceil(total / 100)}, (_,i) => `<option value="${i}">${i * 100 + 1} – ${Math.min(total, i * 100 + 100)}</option>`).join("")}</select><input id="goto" type="number" min="1" max="${total}" placeholder="Go to episode" style="width:150px;margin:0"></div><div class="eps" id="grid"></div><p class="mute">Tinted: watched. Green line: video added here.</p></div>` : '<div class="box">No episodes released yet.</div>'}
-  ${next ? `<div class="box">Episode ${next.episode} airs ${esc(new Date(next.airingAt * 1000).toLocaleString([], {dateStyle:"medium", timeStyle:"short"}))} (in ${Math.floor(wait / 86400000)}d ${Math.floor(wait / 3600000) % 24}h)</div>` : ""}
+  ${total ? `<div class="row"><button id="prevep">Previous</button><button id="nextep" class="main">Next episode</button><button id="mark">Mark watched</button></div><div class="box" id="source"></div>` : ""}
+  </section><aside>
+  ${total ? `<div class="box"><h3>Episodes <span class="mute">${total} released</span></h3><div class="row"><select id="range" aria-label="Episode range">${Array.from({length:Math.ceil(total / 100)}, (_,i) => `<option value="${i}">${i * 100 + 1} – ${Math.min(total, i * 100 + 100)}</option>`).join("")}</select><input id="goto" type="number" min="1" max="${total}" placeholder="Go to episode" style="width:150px;margin:0"></div><div class="eps" id="grid"></div><p class="mute">Tinted: watched. Green line: video available.</p></div>` : '<div class="box">No episodes released yet.</div>'}
+  ${next && wait > 0 ? `<div class="box">Episode ${next.episode} airs ${esc(new Date(next.airingAt * 1000).toLocaleString([], {dateStyle:"medium", timeStyle:"short"}))} (in ${Math.floor(wait / 86400000)}d ${Math.floor(wait / 3600000) % 24}h)</div>` : next ? `<div class="box">Episode ${next.episode} is due. It appears after the next update.</div>` : ""}
+  ${admin && !lib ? '<div class="box">Not in the library yet. <button class="main" id="tolib">Add to library</button> <span id="tolibmsg" role="status"></span></div>' : ""}
   <div class="box"><h3>Watch order</h3><div id="order"><button class="main" id="loadorder">Show seasons and movies in order</button></div></div>
+  </aside></div>
   <img src="${esc(a.images.jpg.image_url)}" alt="" width="160">
   <p class="mute">Score ${esc(a.score || "–")} · ${esc(a.type)} · ${esc(a.episodes || "?")} episodes · ${esc(a.status)}<br>${esc(a.genres.map(g => g.name).join(", "))}</p>
   <select id="status"><option value="">Add to your list…</option>${STATUSES.map(v => `<option ${me().list[id]?.status === v ? "selected" : ""}>${v}</option>`).join("")}</select>
@@ -984,29 +1278,65 @@ async function detail(id) {
   const watched = () => me().list[id]?.eps || 0;
   const drawGrid = () => {
     const from = Number($("#range").value) * 100 + 1;
-    $("#grid").innerHTML = Array.from({length:Math.min(100, total - from + 1)}, (_,i) => from + i).map(n => `<button data-num="${n}" class="${n === current_ep ? "on" : ""} ${n <= watched() ? "seen" : ""} ${videos[n] ? "has" : ""}">${n}</button>`).join("");
+    $("#grid").innerHTML = Array.from({length:Math.min(100, total - from + 1)}, (_,i) => from + i).map(n => `<button data-num="${n}" class="${n === current_ep ? "on" : ""} ${n <= watched() ? "seen" : ""} ${videos[n] || sources[n] || servers.some(s => fromServer(s, n)) ? "has" : ""}">${n}</button>`).join("");
   };
-  const select = n => {
-    current_ep = Math.max(1, Math.min(total, n));
-    $("#range").value = Math.floor((current_ep - 1) / 100); drawGrid();
-    const video = videos[current_ep], title = names_by_ep[current_ep];
-    $("#player").innerHTML = video ? `<iframe src="https://www.youtube.com/embed/${video}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Episode ${current_ep}"></iframe>` : `<div class="screen"><div><b>Episode ${current_ep}</b><br>No video on Animeow yet. Choose a watch option below.</div></div>`;
+  const hash = () => { try { history.replaceState(null, "", `#watch/${id}${current_ep ? "/" + current_ep : ""}`); } catch(e) {} };
+  const select = async n => {
+    current_ep = Math.max(1, Math.min(total, n || 1)); hash();
+    const range = Math.floor((current_ep - 1) / 100);
+    $("#range").value = range; drawGrid();
+    $("#prevep").disabled = current_ep <= 1; $("#nextep").disabled = current_ep >= total;
+    if (lib && !ready.has(range)) {
+      const asked = current_ep;
+      $("#player").innerHTML = '<div class="screen">Loading episode…</div>'; $("#source").innerHTML = "";
+      try { await loadRange(range); }
+      catch(e) {
+        if (mine !== view || asked !== current_ep) return;
+        $("#player").innerHTML = '<div class="screen"><div>Couldn\'t load this episode.<br><button class="main" id="again">Try again</button></div></div>';
+        $("#again").onclick = () => select(asked); return;
+      }
+      if (mine !== view || asked !== current_ep) return;
+      drawGrid();
+    }
+    paint(0);
+  };
+  const paint = pick => {
+    const title = names_by_ep[current_ep];
+    const list = (sources[current_ep] || []).concat(servers.map(s => fromServer(s, current_ep)).filter(Boolean), videos[current_ep] ? [{kind:"youtube", url:videos[current_ep], label:"Community video"}] : []);
+    const shown = current_ep;
+    playSource($("#player"), list[pick], current_ep, pick + 1 < list.length ? () => { if (mine === view && shown === current_ep) paint(pick + 1); } : null);
+    const date = aired[current_ep] ? "Aired " + new Date(aired[current_ep]).toLocaleDateString([], {dateStyle:"medium"}) : "Air date unavailable";
     const button = (url, text) => `<a class="watch" target="_blank" rel="noopener" href="${esc(url)}">${esc(text)}</a>`;
     const off = official[current_ep];
     const find = channel => button("https://www.youtube.com/results?search_query=" + encodeURIComponent(`${channel} ${a.title} episode ${current_ep}`), "Search " + channel);
     // a link to this exact episode first, then the other official services for the show
     const places = (off ? [button(off.url, "Episode on " + (off.site || "official site"))] : []).concat(links.filter(l => !off || l.site !== off.site).map(l => button(l.url, l.site)));
-    $("#source").innerHTML = `<b>Watch episode ${current_ep}</b>${title ? `<p>${esc(title)}</p>` : ""}${video ? '<p class="mute">Playing on Animeow.</p>' : ""}
+    $("#source").innerHTML = `<b>Watch episode ${current_ep}</b>${title ? `<p>${esc(title)}</p>` : ""}${lib ? `<p class="mute">${date}</p>` : ""}${list.length ? `<p class="mute">Servers</p><div class="row">${list.map((x,i) => `<button data-pick="${i}" class="${i === pick ? "on" : ""}">${i + 1}. ${esc(x.label)}</button>`).join("")}</div>` : ""}
     ${places.length ? `<p class="mute">Official services</p><div class="row">${places.join("")}</div>` : '<p class="mute">AniList lists no official service for this anime.</p>'}
     <p class="mute">Look on YouTube (check the channel is the official one)</p><div class="row">${find("Muse")}${find("Ani-One")}</div>
     <p class="mute">Availability depends on your country, and some services need a subscription.</p>
-    ${video ? "" : '<button class="tag" id="addhere">Add an official or self-made video for this episode</button>'}`;
+    ${list.length || lib ? "" : '<button class="tag" id="addhere">Add an official or self-made video for this episode</button>'}
+    ${admin && lib ? `<form id="attach"><hr><b>Admin: attach a video to episode ${current_ep}</b><input id="alink" placeholder="YouTube, .mp4, .webm or .m3u8 link"><input id="alabel" maxlength="40" placeholder="Source name (optional)">${LICENSE}<button class="main">Attach</button><p id="amsg" role="status"></p>${(sources[current_ep] || []).map(x => `<div class="row"><span>${esc(x.label)}</span><button type="button" data-unsource="${Number(x.id)}">Remove</button></div>`).join("")}</form>` : ""}`;
+    app.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => paint(Number(b.dataset.pick)));
+    const reload = async n => { const r = Math.floor((n - 1) / 100); ready.delete(r); if (mine === view) await select(current_ep); };
+    if ($("#attach")) $("#attach").onsubmit = async e => {
+      e.preventDefault();
+      const n = current_ep, src = detectSource($("#alink").value), note = $("#attach .lic").value.trim(), tell = t => { const el = $("#amsg"); if (el) el.textContent = t; };
+      if (!src) return tell("Use a YouTube link, or an https link ending in .mp4, .webm or .m3u8.");
+      if (note.length < 3 || !$("#attach .own").checked) return tell("Write the permission note and tick the box.");
+      try { await addSources([{anime_id:lib.id, number:n, ...src, label:$("#alabel").value.trim() || "Main", license_note:note}]); await reload(n); }
+      catch(err) { tell(sourceError(err)); }
+    };
+    app.querySelectorAll("[data-unsource]").forEach(b => b.onclick = async () => {
+      const n = current_ep; if (!confirm("Remove this video?")) return;
+      try { await api("/rest/v1/ani_sources?id=eq." + Number(b.dataset.unsource), {method:"DELETE"}); await reload(n); }
+      catch(err) { alert("Couldn't remove it."); }
+    });
     $("#addhere")?.addEventListener("click", async () => {
       const n = current_ep; current = "addvideo"; stopWatch();
       await render.addvideo();
       if ($("#vtitle")) { $("#vtitle").value = a.title.slice(0,100); $("#vep").value = n; $("#vposter").value = a.images.jpg.image_url || ""; }
     });
-    $("#prevep").disabled = current_ep <= 1; $("#nextep").disabled = current_ep >= total;
   };
 
   const keep = () => {
@@ -1042,8 +1372,16 @@ async function detail(id) {
     }
   };
   $("#loadorder").onclick = loadOrder;
-  if (!total) return;
-  $("#range").onchange = drawGrid;
+  $("#tolib")?.addEventListener("click", async e => {
+    e.target.disabled = true; $("#tolibmsg").textContent = "Creating episodes…";
+    try { await backend(m.id); if (mine === view) detail(id, current_ep); }
+    catch(err) { if (mine === view) { e.target.disabled = false; $("#tolibmsg").textContent = backendError(err); } }
+  });
+  if (!total) return hash();
+  $("#range").onchange = async () => {
+    const i = Number($("#range").value); drawGrid();
+    if (lib && !ready.has(i)) try { await loadRange(i); if (mine === view) drawGrid(); } catch(e) {}
+  };
   $("#grid").onclick = e => { const b = e.target.closest("[data-num]"); if (b) { select(Number(b.dataset.num)); scrollTo(0,0); } };
   $("#goto").onchange = e => { if (e.target.value) select(Math.floor(e.target.value)); };
   $("#prevep").onclick = () => select(current_ep - 1);
@@ -1053,21 +1391,26 @@ async function detail(id) {
   const names = [m.title.english, m.title.romaji, ...(m.synonyms || [])].filter(Boolean).map(t => t.toLowerCase());
   const pub = await published(); if (mine !== view) return;
   merged([...pub.list, ...cleanVideos(S.drafts)]).filter(v => v.yt && names.includes(v.title.toLowerCase())).forEach(v => videos[v.ep] = v.yt);
-  if (videos[current_ep]) select(current_ep); else drawGrid();
+  if (videos[current_ep] && !(sources[current_ep] || []).length && !servers.some(s => fromServer(s, current_ep)) && (!lib || ready.has(Math.floor((current_ep - 1) / 100)))) paint(0); else drawGrid();
 }
 
 let current = "home";
+const route = () => location.hash.match(/^#watch\/(\d{1,12})(?:\/(\d{1,5}))?$/);
+const clearRoute = () => { if (route()) try { history.replaceState(null, "", location.pathname + location.search); } catch(e) {} };
+window.addEventListener("hashchange", () => { const r = route(); if (r) detail(Number(r[1]), Number(r[2])); });
 function go(page) {
-  current = page;
+  clearRoute(); current = page;
   stopWatch(); view++; clearTimeout(typing); search.value = "";
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.page === page));
   render[page](); scrollTo(0,0);
 }
 const nav = document.getElementById("nav"), search = document.getElementById("search");
 document.getElementById("menu").innerHTML = icon("menu");
-document.querySelector("h1").innerHTML = icon("logo") + "Animeow";
+const brand = `<img class="brand" src="${LOGO}" alt=""><span class="word">Animeow</span>`;
+document.querySelector("h1").innerHTML = brand;
+document.head.insertAdjacentHTML("beforeend", `<link rel="icon" href="${LOGO}"><link rel="apple-touch-icon" href="${LOGO}">`);
 document.getElementById("random").innerHTML = icon("shuffle");
-nav.innerHTML = MENU.map(([head,items]) => (head ? `<small>${head}</small>` : "") + items.map(([k,v,i]) => `<button data-page="${k}">${icon(i)}${v}</button>`).join("")).join("") + `<small>Join us</small><a class="discord" target="_blank" rel="noopener" href="${DISCORD}">Discord</a>`;
+nav.innerHTML = `<div class="brandbox">${brand}</div>` + MENU.map(([head,items]) => (head ? `<small>${head}</small>` : "") + items.map(([k,v,i]) => `<button data-page="${k}">${icon(i)}${v}</button>`).join("")).join("") + `<small>Join us</small><a class="discord" target="_blank" rel="noopener" href="${DISCORD}">Discord</a>`;
 document.getElementById("menu").onclick = e => { e.stopPropagation(); nav.classList.toggle("open"); };
 document.addEventListener("click", e => { if (!e.target.closest("nav small")) nav.classList.remove("open"); });
 let typing;
@@ -1075,7 +1418,7 @@ search.oninput = () => {
   clearTimeout(typing);
   typing = setTimeout(() => {
     const q = search.value.trim(); if (!q) return go("home");
-    stopWatch(); view++; current = "search"; document.querySelectorAll("nav button").forEach(b => b.classList.remove("on"));
+    stopWatch(); view++; clearRoute(); current = "search"; document.querySelectorAll("nav button").forEach(b => b.classList.remove("on"));
     app.innerHTML = `<h2>Results for “${esc(q)}”</h2><div id="out"></div>`; showGrid("/anime?q=" + encodeURIComponent(q), "#out");
   }, 600);
 };
@@ -1102,7 +1445,10 @@ document.addEventListener("click", e => {
   else { go("community"); render.community(b.dataset.tag); }
 });
 save(); topSign();
-finishSignIn().then(returned => go(returned ? "account" : "home"));
+finishSignIn().then(returned => {
+  const r = route();
+  if (r && !returned) detail(Number(r[1]), Number(r[2])); else go(returned ? "account" : "home");
+});
 </script>
 </body>
 </html>
